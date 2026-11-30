@@ -5,6 +5,7 @@ import torch
 import numpy as np
 import sys
 import time
+import warnings
 from collections import deque
 from functools import partial
 
@@ -117,54 +118,123 @@ def get_bipartite_spin_groups(J, atol=0.0):
     return even_indices, odd_indices
 
 
-def monte_carlo_update_fast_zero_field(pop, J, beta, even_indices, odd_indices):
-    """Perform the original zero-field checkerboard Metropolis sweep."""
-    population = pop.clone()
-    pop_size, N = population.shape
-    # Define "even" and "odd" indices for a checkerboard update
+def greedy_coloring(J, atol=0.0):
+    """Properly colour the coupling graph of ``J`` with a greedy algorithm.
 
-    # Update spins in two passes (checkerboard pattern)
-    for indices in [even_indices, odd_indices]:
+    Spins ``i`` and ``j`` are adjacent when ``|J[i, j]|`` or ``|J[j, i]|``
+    exceeds ``atol``; the diagonal is ignored.  Vertices are coloured in
+    Welsh-Powell order (decreasing degree, ties broken by index, so the
+    result is deterministic), each receiving the smallest colour not used by
+    an already-coloured neighbour.  This uses at most ``max_degree + 1``
+    colours, e.g. at most 4 for a 3-regular graph.
+
+    Returns ``(colors, num_colors)``: ``colors`` is a CPU int64 tensor with
+    one colour in ``0..num_colors-1`` per spin.
+    """
+    num_spins = get_num_spins(J)
+    if atol < 0:
+        raise ValueError("atol must be non-negative")
+
+    adjacency = (J.detach().abs() > atol).to(device="cpu")
+    adjacency = torch.logical_or(adjacency, adjacency.T)
+    adjacency.fill_diagonal_(False)
+    rows, cols = torch.nonzero(adjacency, as_tuple=True)
+    del adjacency
+    rows = rows.numpy()
+    cols = cols.numpy()
+    # torch.nonzero is row-major, so the neighbours of spin i are the
+    # contiguous slice cols[starts[i]:starts[i + 1]].
+    degrees = np.bincount(rows, minlength=num_spins)
+    starts = np.concatenate(([0], np.cumsum(degrees)))
+
+    colors = np.full(num_spins, -1, dtype=np.int64)
+    order = np.argsort(-degrees, kind="stable")
+    for spin in order.tolist():
+        used = set(colors[cols[starts[spin]:starts[spin + 1]]].tolist())
+        color = 0
+        while color in used:
+            color += 1
+        colors[spin] = color
+
+    num_colors = int(colors.max()) + 1 if num_spins else 0
+    return torch.from_numpy(colors), num_colors
+
+
+def get_color_spin_groups(J, atol=0.0):
+    """Partition the spins into independent sets with ``greedy_coloring``.
+
+    Returns a list with one index tensor (on ``J.device``) per colour.  No two
+    spins in the same group are coupled, so each group can be updated in
+    parallel.
+    """
+    colors, num_colors = greedy_coloring(J, atol=atol)
+    return [
+        torch.nonzero(colors == color, as_tuple=False).flatten().to(J.device)
+        for color in range(num_colors)
+    ]
+
+
+def _metropolis_group_sweep(pop, J, beta, spin_groups, fields=None):
+    """Metropolis sweep updating each independent spin group in parallel.
+
+    ``spin_groups`` is a sequence of index tensors, visited in order.  Within
+    a group no two spins may be coupled; every spin of the group is then
+    proposed for a flip simultaneously, which is equivalent to updating them
+    one after the other.  ``fields`` is None for the zero-field energy.
+    """
+    population = pop.clone()
+    pop_size, _ = population.shape
+
+    for indices in spin_groups:
         # Propose flips for the entire population at selected indices
         proposed_population = population.clone()
         proposed_population[:, indices] *= -1
-        
+
         # Compute energy difference for each single-spin flip
         delta_E = -2* torch.einsum("ki, ki->ki",proposed_population[:, indices], torch.einsum("kj, ji->ki", population, J[indices, :].T))
-        
+        if fields is not None:
+            delta_E = delta_E + 2 * population[:, indices] * fields[indices]
+
         # Metropolis acceptance criterion for each spin
         acceptance_prob = torch.exp(-beta * delta_E)
         random_vals = torch.rand(pop_size, len(indices), device=population.device)
         accept = (delta_E < 0) | (random_vals < acceptance_prob)
-        
+
         # Apply accepted flips only for accepted positions
         population[:, indices] = torch.where(accept, proposed_population[:, indices], population[:, indices])
 
     return population
 
 
+def monte_carlo_update_colored_zero_field(pop, J, beta, even_indices=None,
+                                          odd_indices=None, *, spin_groups):
+    """Zero-field Metropolis sweep over the colour groups of a graph colouring.
+
+    Generalizes the two-group checkerboard sweep to any number of independent
+    spin groups (see ``get_color_spin_groups``).  ``even_indices`` and
+    ``odd_indices`` only give this function the common updater signature and
+    are ignored; bind ``spin_groups`` with ``functools.partial``.
+    """
+    del even_indices, odd_indices
+    return _metropolis_group_sweep(pop, J, beta, spin_groups)
+
+
+def monte_carlo_update_colored_with_fields(pop, J, beta, even_indices=None,
+                                           odd_indices=None, *, spin_groups, fields=None):
+    """Colour-group Metropolis sweep including ``-h^T s``."""
+    del even_indices, odd_indices
+    fields = normalize_external_fields(J, fields)
+    return _metropolis_group_sweep(pop, J, beta, spin_groups, fields=fields)
+
+
+def monte_carlo_update_fast_zero_field(pop, J, beta, even_indices, odd_indices):
+    """Perform the original zero-field checkerboard Metropolis sweep."""
+    return _metropolis_group_sweep(pop, J, beta, (even_indices, odd_indices))
+
+
 def monte_carlo_update_fast_with_fields(pop, J, beta, even_indices, odd_indices, fields):
     """Perform a checkerboard Metropolis sweep including ``-h^T s``."""
-    population = pop.clone()
-    pop_size, _ = population.shape
-
-    for indices in [even_indices, odd_indices]:
-        proposed_population = population.clone()
-        proposed_population[:, indices] *= -1
-        delta_E = -2 * torch.einsum(
-            "ki, ki->ki",
-            proposed_population[:, indices],
-            torch.einsum("kj, ji->ki", population, J[indices, :].T),
-        )
-        delta_E = delta_E + 2 * population[:, indices] * fields[indices]
-        acceptance_prob = torch.exp(-beta * delta_E)
-        random_vals = torch.rand(pop_size, len(indices), device=population.device)
-        accept = (delta_E < 0) | (random_vals < acceptance_prob)
-        population[:, indices] = torch.where(
-            accept, proposed_population[:, indices], population[:, indices]
-        )
-
-    return population
+    return _metropolis_group_sweep(pop, J, beta, (even_indices, odd_indices), fields=fields)
 
 
 def monte_carlo_update_random_zero_field(pop, J, beta, even_indices=None, odd_indices=None):
@@ -224,59 +294,284 @@ monte_carlo_update_fast = monte_carlo_update_fast_zero_field
 monte_carlo_update_random = monte_carlo_update_random_zero_field
 
 
-def _select_monte_carlo_update(J, fast_update, random_update, atol=0.0):
-    """Select a graph-valid local updater from a zero- or field-aware pair."""
+def get_parallel_spin_groups(J, atol=0.0):
+    """Return independent spin groups for a parallel sweep, or None.
+
+    Bipartite graphs return the two groups of ``get_bipartite_spin_groups``
+    (the checkerboard of the EA lattices, unchanged).  Sparse non-bipartite
+    graphs, defined as maximum degree below ``N / 2`` (e.g. random regular
+    graphs), return the colour groups of ``get_color_spin_groups``; greedy
+    colouring then uses at most ``max_degree + 1 <= N / 2`` groups.  Dense
+    graphs such as SK return None: a colouring would need close to N groups,
+    so there is nothing to parallelize, and computing it would cost O(N^2).
+    """
     even_indices, odd_indices = get_bipartite_spin_groups(J, atol=atol)
-    if even_indices is None:
-        return random_update, None, None
-    return fast_update, even_indices, odd_indices
+    if even_indices is not None:
+        return [even_indices, odd_indices]
+    num_spins = get_num_spins(J)
+    adjacency = J.detach().abs() > atol
+    adjacency = torch.logical_or(adjacency, adjacency.T)
+    adjacency.fill_diagonal_(False)
+    max_degree = int(adjacency.sum(dim=1).max()) if num_spins else 0
+    del adjacency
+    if 2 * max_degree >= num_spins:
+        return None
+    return get_color_spin_groups(J, atol=atol)
 
 
-def select_monte_carlo_update_zero_field(J, atol=0.0):
-    """Select the original zero-field local Metropolis implementation."""
+def _select_monte_carlo_update(J, fast_update, colored_update, random_update, atol=0.0):
+    """Select a graph-valid local updater from a zero- or field-aware triple.
+
+    Returns ``(update, even_indices, odd_indices, spin_groups)``.
+    """
+    spin_groups = get_parallel_spin_groups(J, atol=atol)
+    if spin_groups is None:
+        return random_update, None, None, None
+    if len(spin_groups) == 2:
+        even_indices, odd_indices = spin_groups
+        return fast_update, even_indices, odd_indices, spin_groups
+    return partial(colored_update, spin_groups=spin_groups), None, None, spin_groups
+
+
+def _select_monte_carlo_update_zero_field(J, atol=0.0):
     return _select_monte_carlo_update(
-        J, monte_carlo_update_fast_zero_field, monte_carlo_update_random_zero_field, atol
+        J,
+        monte_carlo_update_fast_zero_field,
+        monte_carlo_update_colored_zero_field,
+        monte_carlo_update_random_zero_field,
+        atol,
     )
 
 
-def select_monte_carlo_update_with_fields(J, fields, atol=0.0):
-    """Select a field-aware local Metropolis implementation."""
+def _select_monte_carlo_update_with_fields(J, fields, atol=0.0):
     fields = normalize_external_fields(J, fields)
     if fields is None:
-        return select_monte_carlo_update_zero_field(J, atol=atol)
+        return _select_monte_carlo_update_zero_field(J, atol=atol)
     return _select_monte_carlo_update(
         J,
         partial(monte_carlo_update_fast_with_fields, fields=fields),
+        partial(monte_carlo_update_colored_with_fields, fields=fields),
         partial(monte_carlo_update_random_with_fields, fields=fields),
         atol,
     )
 
 
-def select_monte_carlo_update(J, fields=None, atol=0.0):
+def select_monte_carlo_update_zero_field(J, atol=0.0, return_spin_groups=False):
+    """Select the zero-field local Metropolis implementation."""
+    result = _select_monte_carlo_update_zero_field(J, atol=atol)
+    return result if return_spin_groups else result[:3]
+
+
+def select_monte_carlo_update_with_fields(J, fields, atol=0.0, return_spin_groups=False):
+    """Select a field-aware local Metropolis implementation."""
+    result = _select_monte_carlo_update_with_fields(J, fields, atol=atol)
+    return result if return_spin_groups else result[:3]
+
+
+def select_monte_carlo_update(J, fields=None, atol=0.0, return_spin_groups=False):
     """Select zero-field or field-aware local MC and its spin groups.
 
-    Returns ``(update_function, first_group, second_group)``.  Bipartite
-    coupling graphs use the existing parallel checkerboard updater; all other
-    graphs use random-order sequential single-spin updates and return None for
-    both groups.
+    Returns ``(update_function, first_group, second_group)``, all called as
+    ``update_function(population, J, beta, first_group, second_group)``:
+
+    * bipartite coupling graphs (EA lattices) use the parallel checkerboard
+      updater and return its two groups;
+    * other sparse graphs (e.g. random regular graphs) are split into
+      independent sets by a greedy graph colouring and use the colour-group
+      updater, with the groups bound into the function; both returned groups
+      are None;
+    * dense graphs (max degree >= N/2, e.g. SK) use random-order sequential
+      single-spin updates, and both returned groups are None.
+
+    With ``return_spin_groups=True`` a fourth element is appended: the list of
+    parallel spin groups (two for the checkerboard), or None for sequential
+    updates.  Pass it to ``run_zero_temperature_quench``.
     """
     fields = normalize_external_fields(J, fields)
     if fields is None:
-        return select_monte_carlo_update_zero_field(J, atol=atol)
-    return select_monte_carlo_update_with_fields(J, fields, atol=atol)
+        return select_monte_carlo_update_zero_field(
+            J, atol=atol, return_spin_groups=return_spin_groups
+        )
+    return select_monte_carlo_update_with_fields(
+        J, fields, atol=atol, return_spin_groups=return_spin_groups
+    )
+
+
+class SparseCouplings:
+    """CSR copies of a sparse coupling matrix for fast colour-group dynamics.
+
+    Used for sparse non-bipartite graphs (random regular graphs), where the
+    dense ``J`` makes every sweep and every energy evaluation cost
+    O(pop * N^2) although the graph has only O(N) edges.  The local fields of
+    a colour group are computed as ``J[group, :] @ s^T`` with cuSPARSE, which
+    is fast only when the population is stored transposed (spins along rows).
+    Sweeps therefore run in blocks: the population is transposed once, all
+    sweeps of the block are done in that layout, and it is transposed back.
+
+    ``energy`` has the signature of the dense energy functions
+    ``(population, J, take_mean=False)``; ``J`` is ignored.
+    """
+
+    def __init__(self, J, spin_groups, fields=None, atol=0.0):
+        mask = J.detach().abs() > atol
+        mask.fill_diagonal_(False)
+        J_sparse = torch.where(mask, J, torch.zeros((), dtype=J.dtype, device=J.device))
+        self.num_spins = get_num_spins(J)
+        self.spin_groups = list(spin_groups)
+        self.fields = normalize_external_fields(J, fields)
+        with warnings.catch_warnings():
+            # torch flags sparse CSR support as beta; the operations used here
+            # (construction and CSR @ dense) are validated in the tests.
+            warnings.filterwarnings("ignore", message="Sparse CSR tensor support is in beta")
+            self.csr = J_sparse.to_sparse_csr()
+            self.group_csr = [J_sparse[group, :].to_sparse_csr() for group in self.spin_groups]
+        if self.fields is None:
+            self.group_fields = [None] * len(self.spin_groups)
+        else:
+            self.group_fields = [self.fields[group].unsqueeze(1) for group in self.spin_groups]
+        del J_sparse
+
+    def energy(self, population, J=None, take_mean=False):
+        """Return ``-1/2 s^T J s - h^T s`` for every population member."""
+        del J
+        population_t = population.T.contiguous()
+        energy = -0.5 * (population_t * (self.csr @ population_t)).sum(dim=0)
+        if self.fields is not None:
+            energy = energy - population @ self.fields
+        return energy.mean() if take_mean else energy
+
+    def sweeps(self, population, beta, num_sweeps=1):
+        """Apply ``num_sweeps`` colour-group Metropolis sweeps; returns a new tensor."""
+        population_t = population.T.contiguous()
+        pop_size = population_t.shape[1]
+        for _ in range(num_sweeps):
+            for group, group_csr, group_fields in zip(
+                self.spin_groups, self.group_csr, self.group_fields
+            ):
+                local_field = group_csr @ population_t
+                if group_fields is not None:
+                    local_field = local_field + group_fields
+                spins = population_t[group]
+                delta_E = 2 * spins * local_field
+                accept = (delta_E < 0) | (
+                    torch.rand(len(group), pop_size, device=population_t.device)
+                    < torch.exp(-beta * delta_E)
+                )
+                population_t[group] = torch.where(accept, -spins, spins)
+        return population_t.T.contiguous()
+
+    def quench(self, population, max_sweeps=1000):
+        """Zero-temperature colour-group quench; see ``quench_zero_temperature``."""
+        population_t = population.T.contiguous()
+        for sweep in range(1, max_sweeps + 1):
+            flips = torch.zeros((), dtype=torch.long, device=population_t.device)
+            for group, group_csr, group_fields in zip(
+                self.spin_groups, self.group_csr, self.group_fields
+            ):
+                local_field = group_csr @ population_t
+                if group_fields is not None:
+                    local_field = local_field + group_fields
+                spins = population_t[group]
+                flip = spins * local_field < 0  # delta_E = 2 s h < 0
+                population_t[group] = torch.where(flip, -spins, spins)
+                flips += flip.sum()
+            if int(flips) == 0:
+                return population_t.T.contiguous(), sweep, True
+        return population_t.T.contiguous(), max_sweeps, False
+
+
+def monte_carlo_update_sparse(pop, J, beta, even_indices=None, odd_indices=None, *,
+                              sparse, num_sweeps=1):
+    """Colour-group Metropolis sweep(s) using ``SparseCouplings``.
+
+    Same signature as the other updaters (``J`` and the group arguments are
+    ignored); ``num_sweeps`` lets ``apply_sweeps`` run a whole block of
+    sweeps with a single pair of transposes.
+    """
+    del J, even_indices, odd_indices
+    return sparse.sweeps(pop, beta, num_sweeps=num_sweeps)
+
+
+def apply_sweeps(mc_update, population, J, beta, even_indices, odd_indices, num_sweeps):
+    """Apply ``num_sweeps`` local sweeps with ``mc_update``.
+
+    Updaters that can run several sweeps per call (``supports_num_sweeps``,
+    the sparse colour-group updater) get a single call; all others are
+    called once per sweep exactly as before, so their results do not change.
+    """
+    if num_sweeps <= 0:
+        return population
+    if getattr(mc_update, "supports_num_sweeps", False):
+        return mc_update(population, J, beta, even_indices, odd_indices, num_sweeps=num_sweeps)
+    for _ in range(num_sweeps):
+        population = mc_update(population, J, beta=beta, even_indices=even_indices,
+                               odd_indices=odd_indices)
+    return population
+
+
+class LocalDynamics:
+    """Everything an annealer needs for local moves on one instance.
+
+    Attributes: ``energy_function`` and ``fields`` (as returned by
+    ``select_energy_function``), ``mc_update``, ``even_indices``,
+    ``odd_indices``, ``spin_groups`` (as returned by
+    ``select_monte_carlo_update(..., return_spin_groups=True)``), and
+    ``sparse`` (a ``SparseCouplings`` or None).
+    """
+
+    def __init__(self, energy_function, fields, mc_update, even_indices, odd_indices,
+                 spin_groups, sparse):
+        self.energy_function = energy_function
+        self.fields = fields
+        self.mc_update = mc_update
+        self.even_indices = even_indices
+        self.odd_indices = odd_indices
+        self.spin_groups = spin_groups
+        self.sparse = sparse
+        self.scheme = (
+            "sequential" if spin_groups is None
+            else "checkerboard" if sparse is None and len(spin_groups) == 2
+            else f"colour groups ({len(spin_groups)}), sparse" if sparse is not None
+            else f"colour groups ({len(spin_groups)})"
+        )
+
+
+def select_local_dynamics(J, fields=None, atol=0.0, use_sparse=True):
+    """Select the energy function and local Metropolis dynamics for ``J``.
+
+    Bipartite graphs (checkerboard) and dense graphs (sequential) use exactly
+    the same functions as ``select_energy_function`` and
+    ``select_monte_carlo_update``.  Sparse non-bipartite graphs (colour
+    groups) additionally switch, with ``use_sparse=True``, to the CSR-based
+    ``SparseCouplings`` for sweeps, energies and the final quench.
+    """
+    energy_function, fields = select_energy_function(J, fields)
+    mc_update, even_indices, odd_indices, spin_groups = select_monte_carlo_update(
+        J, fields, atol=atol, return_spin_groups=True
+    )
+    sparse = None
+    if use_sparse and spin_groups is not None and len(spin_groups) > 2:
+        sparse = SparseCouplings(J, spin_groups, fields=fields, atol=atol)
+        mc_update = partial(monte_carlo_update_sparse, sparse=sparse)
+        mc_update.supports_num_sweeps = True
+        energy_function = sparse.energy
+    return LocalDynamics(energy_function, fields, mc_update, even_indices, odd_indices,
+                         spin_groups, sparse)
 
 
 def quench_zero_temperature(pop, J, fields=None, even_indices=None, odd_indices=None,
-                            max_sweeps=1000):
+                            max_sweeps=1000, spin_groups=None, sparse=None):
     """Quench a population to a local energy minimum at zero temperature.
 
     Every proposed single-spin flip is accepted only if it strictly lowers
     the energy (``delta_E < 0``).  Without spin groups, each sweep visits the
     spins one at a time in a fresh random order, so every update sees the
     previous ones and the energy never increases; this is valid for any
-    coupling graph.  With the two groups of a bipartite graph (as returned by
-    ``select_monte_carlo_update``), each group is updated in parallel, which
-    is equivalent because spins of one group are not coupled to each other.
+    coupling graph.  With independent spin groups (``spin_groups``, as
+    returned by ``select_monte_carlo_update(..., return_spin_groups=True)``,
+    or the two groups of a bipartite graph as ``even_indices`` and
+    ``odd_indices``), each group is updated in parallel, which is equivalent
+    because spins of one group are not coupled to each other.
 
     Sweeps are repeated until a full sweep flips no spin in any population
     member, at which point every member is stable against all single-spin
@@ -284,14 +579,18 @@ def quench_zero_temperature(pop, J, fields=None, even_indices=None, odd_indices=
     includes that final sweep without flips, and ``converged`` is False only
     if ``max_sweeps`` was reached first.
     """
+    if sparse is not None:
+        return sparse.quench(pop, max_sweeps=max_sweeps)
     fields = normalize_external_fields(J, fields)
     population = pop.clone()
     num_spins = population.shape[1]
+    if spin_groups is None and even_indices is not None and odd_indices is not None:
+        spin_groups = (even_indices, odd_indices)
 
     for sweep in range(1, max_sweeps + 1):
         flips = torch.zeros((), dtype=torch.long, device=population.device)
-        if even_indices is not None and odd_indices is not None:
-            for indices in (even_indices, odd_indices):
+        if spin_groups is not None:
+            for indices in spin_groups:
                 local_field = torch.matmul(population, J[indices, :].T)
                 if fields is not None:
                     local_field = local_field + fields[indices]
@@ -317,7 +616,8 @@ def quench_zero_temperature(pop, J, fields=None, even_indices=None, odd_indices=
 
 
 def run_zero_temperature_quench(population, J, energy_function, fields=None,
-                                even_indices=None, odd_indices=None, max_sweeps=1000):
+                                even_indices=None, odd_indices=None, max_sweeps=1000,
+                                spin_groups=None, sparse=None):
     """Quench the final population of an annealer and summarize the result.
 
     Returns a dict with the wall-clock time of the quench, the number of
@@ -328,7 +628,8 @@ def run_zero_temperature_quench(population, J, energy_function, fields=None,
     start_time = time.time()
     quenched, num_sweeps, converged = quench_zero_temperature(
         population, J, fields=fields, even_indices=even_indices,
-        odd_indices=odd_indices, max_sweeps=max_sweeps,
+        odd_indices=odd_indices, max_sweeps=max_sweeps, spin_groups=spin_groups,
+        sparse=sparse,
     )
     energies = energy_function(quenched, J, take_mean=False)
     num_spins = get_num_spins(J)

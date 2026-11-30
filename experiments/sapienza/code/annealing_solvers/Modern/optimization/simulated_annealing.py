@@ -33,8 +33,10 @@ def simulated_annealing(J, pop_size, num_steps_MC, Tstart, Tend, Observables,
     # The coupling graph determines both the number of spins and whether a
     # checkerboard update is valid.
     N = get_num_spins(J)
-    energy_function, fields = select_energy_function(J, fields)
-    mc_update, even_indices, odd_indices = select_monte_carlo_update(J, fields)
+    dynamics = select_local_dynamics(J, fields)
+    energy_function, fields = dynamics.energy_function, dynamics.fields
+    mc_update, spin_groups = dynamics.mc_update, dynamics.spin_groups
+    even_indices, odd_indices = dynamics.even_indices, dynamics.odd_indices
 
     #set the temperature schedule
     temperatures = schedule_temperatures(Tstart, Tend, num_temps, schedule)
@@ -48,8 +50,8 @@ def simulated_annealing(J, pop_size, num_steps_MC, Tstart, Tend, Observables,
     # Thermalize the high temperature population
     synchronize(device)
     thermalization_start_time = time.time()
-    for i in range(high_temp_thermalization_steps):
-        population = mc_update(population, J, beta=1/temperatures[0], even_indices=even_indices, odd_indices=odd_indices)
+    population = apply_sweeps(mc_update, population, J, 1/temperatures[0], even_indices,
+                              odd_indices, high_temp_thermalization_steps)
     observ.update(population) #save the minimum and mean energies
 
 
@@ -58,8 +60,8 @@ def simulated_annealing(J, pop_size, num_steps_MC, Tstart, Tend, Observables,
     #perform the simulated annealing
     for T in temperatures[1:]: #we exclude the first temperature, as it was already thermalized
         # Monte Carlo updates
-        for i in range(num_steps_MC):
-            population = mc_update(population, J, beta=1/T, even_indices=even_indices, odd_indices=odd_indices)
+        population = apply_sweeps(mc_update, population, J, 1/T, even_indices, odd_indices,
+                                  num_steps_MC)
 
         observ.update(population)
 
@@ -71,6 +73,6 @@ def simulated_annealing(J, pop_size, num_steps_MC, Tstart, Tend, Observables,
     if zero_temperature_quench:
         results += (run_zero_temperature_quench(
             population, J, energy_function, fields=fields,
-            even_indices=even_indices, odd_indices=odd_indices,
+            spin_groups=spin_groups, sparse=dynamics.sparse,
         ),)
     return results

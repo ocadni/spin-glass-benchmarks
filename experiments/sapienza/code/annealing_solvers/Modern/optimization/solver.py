@@ -9,9 +9,11 @@ from __future__ import annotations
 
 import argparse
 import json
+import random
 import sys
 from pathlib import Path
 
+import numpy as np
 import torch
 
 
@@ -122,6 +124,10 @@ def run_solver(args: argparse.Namespace) -> dict[str, object]:
     """Load one instance, run the requested annealer, and return a summary."""
     device = select_device(args.device)
     if args.seed is not None:
+        # MADE training (GA) draws mini-batches with Python's ``random``, so
+        # seed it (and numpy) as well, not only torch.
+        random.seed(args.seed)
+        np.random.seed(args.seed)
         torch.manual_seed(args.seed)
         if device.type == "cuda":
             torch.cuda.manual_seed_all(args.seed)

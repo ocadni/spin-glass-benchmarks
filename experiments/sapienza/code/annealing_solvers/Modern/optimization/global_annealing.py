@@ -131,8 +131,10 @@ def global_annealing(J, pop_size, num_steps_MC, swap_step, Tstart, Tend, Observa
     # The coupling graph determines both the number of spins and whether a
     # checkerboard update is valid.
     N = get_num_spins(J)
-    energy_function, fields = select_energy_function(J, fields)
-    mc_update, even_indices, odd_indices = select_monte_carlo_update(J, fields)
+    dynamics = select_local_dynamics(J, fields)
+    energy_function, fields = dynamics.energy_function, dynamics.fields
+    mc_update, spin_groups = dynamics.mc_update, dynamics.spin_groups
+    even_indices, odd_indices = dynamics.even_indices, dynamics.odd_indices
     if fields is None:
         mlmc_update = MLMC_fast_zero_field
         train_model = train_made_improved_zero_field
@@ -141,6 +143,9 @@ def global_annealing(J, pop_size, num_steps_MC, swap_step, Tstart, Tend, Observa
         mlmc_update = partial(MLMC_fast_with_fields, fields=fields)
         train_model = train_made_improved_with_fields
         retrain_model = retrain_made_with_fields
+    if dynamics.sparse is not None:
+        # Use the sparse energy (fields included) for the global moves too.
+        mlmc_update = partial(_MLMC_fast, energy_function=energy_function)
 
     #set the temperature schedule
     temperatures = schedule_temperatures(Tstart, Tend, num_temps, schedule)
@@ -155,8 +160,8 @@ def global_annealing(J, pop_size, num_steps_MC, swap_step, Tstart, Tend, Observa
     synchronize(device)
     start_time_0 = time.time()
     oldT = temperatures[0]
-    for i in range(high_temp_thermalization_steps):
-        population = mc_update(population, J, beta=1/oldT, even_indices=even_indices, odd_indices=odd_indices)
+    population = apply_sweeps(mc_update, population, J, 1/oldT, even_indices, odd_indices,
+                              high_temp_thermalization_steps)
     observ.update(population) #save the minimum and mean energie
     synchronize(device)
     start_time_1 = time.time()
@@ -171,8 +176,8 @@ def global_annealing(J, pop_size, num_steps_MC, swap_step, Tstart, Tend, Observa
         #Monte Carlo updates
         for i in range(num_steps_MC):
             population, _ = mlmc_update(model, population, 1/currT, N, J, num_steps=1)
-            for j in range(swap_step):
-                population = mc_update(population, J, 1/currT, even_indices, odd_indices)
+            population = apply_sweeps(mc_update, population, J, 1/currT, even_indices,
+                                      odd_indices, swap_step)
         #retrain of the model
         model = retrain_model(
             model, population, epochs=num_epochs_retrain, batch_size=batch_size,
@@ -184,8 +189,8 @@ def global_annealing(J, pop_size, num_steps_MC, swap_step, Tstart, Tend, Observa
     currT = temperatures[-1]
     for i in range(num_steps_MC):
         population, _ = mlmc_update(model, population, 1/currT, N, J, num_steps=1)
-        for j in range(swap_step):
-            population = mc_update(population, J, 1/currT, even_indices, odd_indices)
+        population = apply_sweeps(mc_update, population, J, 1/currT, even_indices,
+                                  odd_indices, swap_step)
     observ.update(population)
     synchronize(device)
     end_time = time.time()
@@ -199,6 +204,6 @@ def global_annealing(J, pop_size, num_steps_MC, swap_step, Tstart, Tend, Observa
     if zero_temperature_quench:
         results += (run_zero_temperature_quench(
             population, J, energy_function, fields=fields,
-            even_indices=even_indices, odd_indices=odd_indices,
+            spin_groups=spin_groups, sparse=dynamics.sparse,
         ),)
     return results
