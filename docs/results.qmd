@@ -1191,7 +1191,7 @@ Every table row also reports the **Uploader**: the repository folder `experiment
 | 3001732 | Simulated Annealing | [sapienza](https://github.com/ocadni/spin-glass-benchmarks/tree/main/experiments/sapienza) | NVIDIA Tesla V100-SXM2-32G | -0.759172 | 48.01 |
 | 3001735 | Population Annealing | [sapienza](https://github.com/ocadni/spin-glass-benchmarks/tree/main/experiments/sapienza) | NVIDIA Tesla V100-SXM2-32G | -0.759979 | 34.89 |
 | 3001738 | Population Annealing | [sapienza](https://github.com/ocadni/spin-glass-benchmarks/tree/main/experiments/sapienza) | NVIDIA Tesla V100-SXM2-32G | -0.760696 | 28.11 |
-| 3001741 | Population Annealing | [sapienza](https://github.com/ocadni/spin-glass-benchmarks/tree/main/experiments/sapienza) | NVIDIA Tesla V100-SXM2-32G | -0.759931 | 48.43 |
+| 3001741 | FIM-VAN | [东郭室主人](https://github.com/ocadni/spin-glass-benchmarks/tree/main/experiments/东郭室主人) | NVIDIA RTX 6000D | -0.7599307 | 43.66 |
 | 3001744 | Population Annealing | [sapienza](https://github.com/ocadni/spin-glass-benchmarks/tree/main/experiments/sapienza) | NVIDIA Tesla V100-SXM2-32G | -0.760324 | 34.70 |
 | 3001747 | Population Annealing | [sapienza](https://github.com/ocadni/spin-glass-benchmarks/tree/main/experiments/sapienza) | NVIDIA Tesla V100-SXM2-32G | -0.76254 | 34.53 |
 | 3001750 | Simulated Annealing | [sapienza](https://github.com/ocadni/spin-glass-benchmarks/tree/main/experiments/sapienza) | NVIDIA Tesla V100-SXM2-32G | -0.759381 | 626.18 |
@@ -6762,6 +6762,45 @@ At $L = 14$ no Simulated Annealing run reaches the reference.
 | $\theta_l$ | `MCS_per_global_steps` (Global Annealing) / `MCS_per_temperature` (Population and Simulated Annealing) | Number of local (single-spin) Monte Carlo sweeps performed between global steps (Global Annealing) or at each temperature |
 | Num. temp. | `number_of_temperatures` | Number of temperatures in the annealing schedule |
 | Schedule | `schedule` | Name of the temperature schedule (e.g. `logT` for logarithmic spacing) |
+
+</details>
+
+:::
+
+## FIM-VAN
+
+::: {.panel-tabset}
+
+### Sherrington-Kirkpatrick (SK)
+
+::: {.panel-tabset}
+
+#### N = 2000
+
+| Seed | Uploader | Energy | Runtime (s) | Average steps | Success Probability | Hardware | Parameters |
+|------|----------|--------|-------------|---------------|----------------------|----------|------------|
+| 3001741 | [东郭室主人](https://github.com/ocadni/spin-glass-benchmarks/tree/main/experiments/东郭室主人) | -0.7599307 | 43.66 | — | 1 | NVIDIA RTX 6000D | profile=standard,num_runs=5,seeds=2026..2030,workers=32 |
+:::
+
+<details>
+<summary>Notes (东郭室主人)</summary>
+
+**Success probability and TTS**
+
+For `N = 2000, seed = 3001741`, we ran **FIM-VAN** (`--profile standard`) for 5 independent blind runs (`seeds = 2026..2030`) with no reference-energy early stopping and no FEM warm start. Success is measured against the benchmark reference energy (`-0.759931` per spin) within the official $10^{-6}$ tolerance (all 5 runs reached `-0.7599306700`, gap `+3.30e-07` per spin, i.e., `success_probability = 1.0`).
+
+**Hardware and timing breakdown**
+
+All runs executed on one **NVIDIA RTX 6000D** GPU (CUDA TF32 disabled, FP64 incremental energy tracking) paired with **32 CPU worker threads** for the C11 subspace cavity recombination stage. Every reported wall-clock time (`average_time = 43.6608` s, range `42.792–44.933` s) includes from-scratch per-instance neural network training:
+
+- Stage A (from-scratch closed-loop FIM-VAN training, 50 steps): `~20.30` s mean (`19.575–21.291` s)
+- Stage B (autoregressive sampling + hybrid staggered FIM-Block-MH + local MC): `~5.98` s mean (`5.916–6.098` s)
+- Stage C (native C11 inhomogeneous-T SA, Tabu/EO breakout, and $\mathbb{Z}_2$-aligned consensus-pinned subspace cavity recombination + FP64 greedy polish): `~14.41` s mean (`14.257–14.566` s)
+- Remaining overhead (instance file I/O, greedy 4-spin strong-bond ordering, and FP64 pool scoring): `~2.97` s mean
+
+**Independent witness verification**
+
+The final spin configuration $s \in \{-1,+1\}^{2000}$ was exported and re-evaluated independently in double precision (FP64) directly from `instances/sk/N2000/sk_couplings_N2000_J0_seed3001741.txt`, matching the reported `min_energy = -0.75993067` to machine precision (`2.22e-16` discrepancy).
 
 </details>
 
