@@ -1,0 +1,2 @@
+N,seed,min_energy,average_time,success_probability,TTS,hardware,program_name,parameters
+2000,3001741,-0.75993067,43.6608,1.0,43.6608,NVIDIA RTX 6000D,FIM-VAN,"profile=standard,num_runs=5,seeds=2026..2030,workers=32"
