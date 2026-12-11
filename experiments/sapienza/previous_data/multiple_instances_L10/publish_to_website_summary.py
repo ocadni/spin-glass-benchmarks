@@ -4,7 +4,7 @@
 Reads GA_alternative_best_summary.csv and PA_alternative_best_summary.csv
 (produced by select_best_parameters.py: one row per seed, that algorithm's
 best-TTS parameter set) and appends them, reformatted to the website's
-summary.csv schema (see experiments/sapienza/code/greedy_solvers/analizer.py),
+summary.csv schema (see experiments/sapienza/code/greedy_solvers/analyzer.py),
 to experiments/sapienza/results/ea3d/summary.csv:
 
     N, seed, min_energy, average_time, success_probability, TTS, hardware,

@@ -25,9 +25,11 @@ The folder name is the **uploader** name: every row of the results tables
 shows it in the Uploader column, linked to this folder on GitHub. The
 `README.md` is what readers land on when they follow that link, so it should
 describe every algorithm the group submits; the
-[Algorithms page](https://ocadni.github.io/spin-glass-benchmarks/submit.html#sec-adding)
-explains what each description should contain, and its table should get one
-row per new algorithm.
+[Submit page](https://ocadni.github.io/spin-glass-benchmarks/submit.html#sec-adding)
+explains what each description should contain. Each new algorithm also gets
+one row in the table of the
+[Algorithms page](https://ocadni.github.io/spin-glass-benchmarks/algorithms.html#sec-list)
+(`docs/algorithms.qmd`).
 
 `experiments/sapienza/` is a working example: `README.md` describes its six
 algorithms, `code/greedy_solvers/` and `code/annealing_solvers/` hold the

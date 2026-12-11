@@ -3,13 +3,18 @@
 
 import torch
 import numpy as np
+import os
 import sys
 import time
 import warnings
 from collections import deque
 from functools import partial
 
-sys.path.append("../../../Code/Legacy/packages")
+_OPTIMIZATION_DIR = os.path.dirname(os.path.abspath(__file__))
+_LEGACY_PACKAGES_DIR = os.path.join(_OPTIMIZATION_DIR, "..", "..", "Legacy", "packages")
+for _path in (_LEGACY_PACKAGES_DIR, _OPTIMIZATION_DIR):
+    if _path not in sys.path:
+        sys.path.append(_path)
 from utilities import compute_energy as _compute_energy_zero_field
 from device_utils import synchronize
 

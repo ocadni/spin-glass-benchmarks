@@ -14,6 +14,19 @@
 - **Group submissions**: solver code + benchmark results per group → [Guide](experiments/QUICKSTART.md)
 - **Work in progress**: 2D Edwards-Anderson, sparse random-graph (RRG) spin glasses, and XORSAT. Their definitions are on the [Problems page](https://ocadni.github.io/spin-glass-benchmarks/problem_definition.html) and generators are in [`generators/`](generators/), but no instances or results have been published for them yet.
 
+### Repository layout
+
+| Folder | Contents |
+|--------|----------|
+| [`instances/`](instances/) | Benchmark instances (5-per-size sample), the download script, and verified ground-state energies |
+| [`experiments/`](experiments/) | One folder per contributing group: solver code, algorithm descriptions, and results |
+| [`generators/`](generators/) | Instance generators (SK, EA, RRG, XORSAT) |
+| [`scripts/`](scripts/) | Batch generation of the SK set and regeneration of the website results tables |
+| [`environments/`](environments/) | Conda environments for the solvers and the generators |
+| [`example_notebook/`](example_notebook/) | Tutorial notebook that runs the reference solvers |
+| [`docs/`](docs/) | Source of the [documentation website](https://ocadni.github.io/spin-glass-benchmarks/) (Quarto) |
+| [`tests/`](tests/) | Tests of the generators, the file I/O, and the committed instances |
+
 ---
 
 ## Available Instances
@@ -36,6 +49,9 @@ optimization." *Proceedings of the National Academy of Sciences* 123.19
 (2026): e2534768123. As with SK, only 5 per size are committed to the repo
 (N=1000, N=2744); the rest are distributed via the same Hugging Face dataset
 (see Downloading Instances below). Only N=1000 and N=2744 are populated (additional N values are planned).
+The exact ground-state energies per spin of the N=1000 instances are in
+[`instances/verified_gs/ea3d/N1000/energies.csv`](instances/verified_gs/ea3d/N1000/energies.csv)
+(columns `seed`, `energy`).
 
 ### Instance File Format
 
@@ -141,7 +157,12 @@ python experiments/sapienza/code/annealing_solvers/Modern/optimization/solver.py
 Common options include `--t-start`, `--t-end`, `--schedule`
 (`linearT`, `linearBeta`, or `logT`), `--thermalization-steps`, `--device`
 (`auto`, `cpu`, `cuda`, or `mps`), and `--seed`. Add `--json` for
-machine-readable output.
+machine-readable output, and `--quench` to finish with a zero-temperature
+quench of the final population. The published results use `--quench` and
+different settings from the examples above; see
+[`experiments/sapienza/README.md`](experiments/sapienza/README.md#implementation-details)
+and the `notes.md` of each family for the exact protocol. Run the script with
+`--help` for the full list of options.
 
 By default the wrapper prints a short run summary:
 
@@ -200,7 +221,7 @@ new instances:
 conda env create -f environments/generators.yml
 conda activate sgbench-generators
 
-# Generate single instance
+# Generate single instance (written to instances/sk/N100/)
 python generators/generator.py sk 100 --seed 12345 --outdir instances/sk
 
 # Regenerate the full systematic SK set (12 sizes x 100 seeds)

@@ -1,163 +1,85 @@
 # Conda Environments
 
-This repository uses separate conda environments for different tasks to maintain reproducibility and avoid dependency conflicts.
+This folder holds the conda environments of the repository. Solvers and
+generators use separate environments, so that the generator environment can
+pin the exact versions needed for bit-for-bit reproducible instances.
 
-## First-Time Setup
+| File | Environment name | Use for | Hardware |
+|------|------------------|---------|----------|
+| `solvers-core-gpu.yml` | `sgbench-solvers-gpu` | Running the reference solvers | NVIDIA GPU (Linux/Windows) |
+| `solvers-core-cpu.yml` | `sgbench-solvers-core` | Running the reference solvers | CPU only, any OS |
+| `solvers-core-mac-gpu.yml` | `sgbench-solvers-mac-gpu` | Running the reference solvers | Apple Silicon GPU (Metal/MPS) |
+| `generators.yml` | `sgbench-generators` | Generating instances, running the tests | Any |
 
-### Step 1: Check Your Hardware
+Most users only need one solver environment. The generator environment is
+needed only to generate new instances or to check that generated instances
+match the committed ones.
 
-Do you have an NVIDIA GPU?
-```bash
-nvidia-smi
-```
+## Choosing a solver environment
 
-- ✅ **Command works?** → Use GPU environment (10-100x faster for solvers)
-- ❌ **Command fails?** → Use CPU environment
-
-### Step 2: Install Environment
-
-**For GPU users (recommended):**
-```bash
-conda env create -f environments/solvers-core-gpu.yml
-conda activate sgbench-solvers-gpu
-```
-
-**For CPU-only users:**
-```bash
-conda env create -f environments/solvers-core-cpu.yml
-conda activate sgbench-solvers-core
-```
-
-### Step 3: Verify Installation
+- **NVIDIA GPU** (`nvidia-smi` works): `solvers-core-gpu.yml`. The CUDA
+  toolkit is installed by conda through `pytorch-cuda`; no system CUDA is
+  needed.
+- **Apple Silicon Mac**: `solvers-core-mac-gpu.yml`, and run the solvers with
+  `--device mps` (or the default `--device auto`).
+- **Anything else** (Intel Mac, no GPU, quick tests): `solvers-core-cpu.yml`.
 
 ```bash
-python -c "import torch; print(f'PyTorch: {torch.__version__}'); print(f'CUDA available: {torch.cuda.is_available()}')"
+conda env create -f environments/solvers-core-gpu.yml      # or -cpu / -mac-gpu
+conda activate sgbench-solvers-gpu                         # or sgbench-solvers-core / sgbench-solvers-mac-gpu
 ```
 
-**Expected output (GPU):**
-```
-PyTorch: 2.7.0
-CUDA available: True
+Then check that PyTorch sees the device:
+
+```bash
+python -c "import torch; print(torch.__version__, 'CUDA:', torch.cuda.is_available(), 'MPS:', torch.backends.mps.is_available())"
 ```
 
-**Expected output (CPU):**
-```
-PyTorch: 2.7.0
-CUDA available: False
-```
+## What each environment contains
 
-### Step 4: (Optional) Install Generator Environment
+| | generators | solvers-core-cpu | solvers-core-mac-gpu | solvers-core-gpu |
+|---|---|---|---|---|
+| Python | 3.12.2 (pinned) | 3.12.2 | 3.12.2 | 3.12 |
+| NumPy | 2.2.3 (pinned) | 2.2.3 | 2.2.3 | 2.2 |
+| PyTorch | — | 2.7.0 (CPU build) | 2.7.0 (MPS build) | latest compatible, CUDA build |
+| Other | pytest | pandas, networkx, tqdm, pytest, psutil, py-cpuinfo | same as CPU | same as CPU, unpinned |
 
-Only needed if you plan to generate new benchmark instances:
+The CPU and Mac environments pin exact versions; the GPU environment lets
+conda pick the latest PyTorch and CUDA versions compatible with your driver.
+`psutil` and `py-cpuinfo` are optional helpers for recording hardware
+information; the solvers do not require them.
+
+## Generator environment
+
 ```bash
 conda env create -f environments/generators.yml
 conda activate sgbench-generators
+python -c "import sys, numpy as np; print(sys.version.split()[0], np.__version__)"   # must print: 3.12.2 2.2.3
 ```
 
-## Available Environments
-
-### 1. `solvers-core-gpu.yml` → `sgbench-solvers-gpu` (Recommended)
-
-**Use for:** Running experiments and solvers on GPU
-
-**Speed:** 10-100x faster than CPU for most solvers
-
-**Includes:** 
-- PyTorch 2.7.0 with CUDA 12.1 (conda-managed, no system CUDA needed)
-- NumPy 2.2.3, pandas, networkx, tqdm
-- Experiment framework dependencies (psutil, py-cpuinfo)
-- pytest for testing
-
-**Requirements:** 
-- NVIDIA GPU with compute capability ≥ 3.5
-- No system CUDA installation needed (conda manages it)
-
-**Activate:**
-```bash
-conda activate sgbench-solvers-gpu
-```
-
-**Verify GPU:**
-```bash
-python -c "import torch; print(f'CUDA device: {torch.cuda.get_device_name(0) if torch.cuda.is_available() else \"Not available\"}')"
-```
-
-### 2. `solvers-core-cpu.yml` → `sgbench-solvers-core`
-
-**Use for:** Running experiments and solvers on CPU only (no GPU)
-
-**Includes:**
-- PyTorch 2.7.0 (CPU-only build)
-- NumPy 2.2.3, pandas, networkx, tqdm
-- Experiment framework dependencies (psutil, py-cpuinfo)
-- pytest for testing
-
-**When to use:**
-- No GPU available
-- Testing on CPU
-- Small experiments where GPU isn't needed
-
-**Activate:**
-```bash
-conda activate sgbench-solvers-core
-```
-
-### 3. `generators.yml` → `sgbench-generators`
-
-**Use for:** Generating new benchmark instances
-
-**Why separate?** 
-- Pins Python 3.12.2 and NumPy 2.2.3 for RNG reproducibility
-- Generated instances must be bit-for-bit reproducible
-- Isolated from solver dependencies
-
-**Includes:**
-- Python 3.12.2 (pinned)
-- NumPy 2.2.3 (pinned)
-- pytest
-
-**Activate:**
-```bash
-conda activate sgbench-generators
-```
-
-**Verify versions:**
-```bash
-python -c "import sys, numpy as np; print(f'Python: {sys.version.split()[0]}'); print(f'NumPy: {np.__version__}')"
-```
-
-Expected output:
-```
-Python: 3.12.2
-NumPy: 2.2.3
-```
-
-## Typical Workflow
-
-### One-Time Setup
+Python and NumPy are pinned because the generated coupling values depend on
+NumPy's random number generator. With other versions, regenerated SK instances
+may not be byte-identical to the published ones, and
+`tests/generators/test_reference_instances.py` will fail. If that happens,
+recreate the environment:
 
 ```bash
-# Install solver environment (choose GPU or CPU)
-conda env create -f environments/solvers-core-gpu.yml  # or -cpu.yml
-
-# Optional: install generator environment (only if generating instances)
+conda env remove -n sgbench-generators
 conda env create -f environments/generators.yml
 ```
 
-### Generate Instances (Optional)
+## Typical workflow
 
 ```bash
-conda activate sgbench-generators
-python generators/generator.py sk 100 --seed 42 --outdir instances/sk
-```
-
-### Run the Reference Solvers (Main Workflow)
-
-```bash
-conda activate sgbench-solvers-gpu  # or sgbench-solvers-core / sgbench-solvers-mac-gpu
+# Run a reference solver
+conda activate sgbench-solvers-gpu
 python experiments/sapienza/code/annealing_solvers/Modern/optimization/solver.py \
   instances/ea3d/N1000/ea3d_couplings_N1000_J0_seed418527.txt sa \
   --population-size 256 --num-steps-mc 10 --num-temps 100
+
+# Generate a new instance (optional)
+conda activate sgbench-generators
+python generators/generator.py sk 100 --seed 42 --outdir instances/sk
 ```
 
 See the [repository README](../README.md#benchmark-annealing-solvers) for the
@@ -165,167 +87,21 @@ other solvers and options, and the
 [tutorial notebook](../example_notebook/tutorial.ipynb) for a complete
 workflow including result analysis.
 
-## Updating Environments
+## Updating an environment
 
-If environment files are updated in the repository:
+When an environment file changes in the repository:
 
 ```bash
-# Update existing environment
 conda env update -f environments/solvers-core-gpu.yml --prune
-
-# Or remove and recreate
-conda env remove -n sgbench-solvers-gpu
-conda env create -f environments/solvers-core-gpu.yml
 ```
 
 ## Troubleshooting
 
-### "CUDA out of memory" Error
-
-**Solution 1:** Reduce batch size or population size in your experiment config:
-```json
-{
-  "solver_parameters": {
-    "pop_size": 50,        // Reduce from 100
-    "batch_size": 128      // Reduce from 256
-  }
-}
-```
-
-**Solution 2:** Switch to CPU environment:
-```bash
-conda activate sgbench-solvers-core
-```
-
-### "nvidia-smi: command not found"
-
-**Cause:** No NVIDIA GPU or drivers not installed
-
-**Solution:** Use CPU environment:
-```bash
-conda env create -f environments/solvers-core-cpu.yml
-conda activate sgbench-solvers-core
-```
-
-### "CUDA device capability insufficient"
-
-**Cause:** GPU is too old (compute capability < 3.5)
-
-**Solution:** Use CPU environment or upgrade GPU
-
-### Slow Performance on GPU
-
-**Check GPU is actually being used:**
-```bash
-watch -n 1 nvidia-smi
-```
-
-Run experiment and verify GPU utilization > 0%
-
-**If GPU not used:** Check PyTorch installation:
-```bash
-python -c "import torch; print(torch.cuda.is_available())"
-```
-
-Should print `True`. If `False`, reinstall GPU environment.
-
-### System CUDA vs Conda CUDA
-
-**Q:** I have CUDA installed system-wide. Will there be conflicts?
-
-**A:** No. Our GPU environment uses conda-managed CUDA, which is completely isolated. Your system CUDA won't interfere.
-
-**Q:** Can I use my system CUDA instead?
-
-**A:** Not recommended. Conda-managed CUDA ensures version compatibility and is easier to manage. If you must use system CUDA, modify `solvers-core-gpu.yml` to remove the `pytorch-cuda` dependency.
-
-### Import Errors
-
-**"ModuleNotFoundError: No module named 'psutil'"**
-
-**Cause:** Using old environment without experiment framework dependencies
-
-**Solution:** Update or recreate environment:
-```bash
-conda env update -f environments/solvers-core-gpu.yml --prune
-```
-
-### Generator Version Mismatch
-
-**"Generated instances don't match reference"**
-
-**Cause:** Wrong Python or NumPy version in generator environment
-
-**Verify versions:**
-```bash
-conda activate sgbench-generators
-python -c "import sys, numpy as np; print(sys.version.split()[0], np.__version__)"
-```
-
-Must be exactly: `3.12.2 2.2.3`
-
-**Solution:** Recreate generator environment:
-```bash
-conda env remove -n sgbench-generators
-conda env create -f environments/generators.yml
-```
-
-## Environment Comparison
-
-| Feature | generators | solvers-core-cpu | solvers-core-gpu |
-|---------|-----------|------------------|------------------|
-| **Purpose** | Generate instances | Run experiments (CPU) | Run experiments (GPU) |
-| **Python** | 3.12.2 (pinned) | 3.12.2 | 3.12.2 |
-| **NumPy** | 2.2.3 (pinned) | 2.2.3 | 2.2.3 |
-| **PyTorch** | ❌ | 2.7.0 (CPU) | 2.7.0 (GPU) |
-| **CUDA** | ❌ | ❌ | 12.1 (conda-managed) |
-| **GPU Support** | ❌ | ❌ | ✅ |
-| **Experiments** | ❌ | ✅ | ✅ |
-| **Speed** | N/A | 1x | 10-100x |
-
-## Best Practices
-
-1. **Use GPU environment for experiments** - Much faster, no downside
-2. **Keep generator environment separate** - Ensures reproducibility
-3. **Don't mix environments** - Always activate before running commands
-4. **Update regularly** - When environment files change in repo
-5. **Verify after installation** - Run verification commands above
-
-## FAQ
-
-**Q: Which environment should I use most of the time?**
-
-A: `sgbench-solvers-gpu` (or `-core` if no GPU). This is your main environment for running experiments.
-
-**Q: Do I need all three environments?**
-
-A: No. Most users only need the solver environment (GPU or CPU). Only install `generators` if you're generating new instances.
-
-**Q: Can I have both CPU and GPU environments?**
-
-A: Yes! They're separate environments with different names. You can switch between them:
-```bash
-conda activate sgbench-solvers-gpu  # Use GPU
-conda activate sgbench-solvers-core # Use CPU
-```
-
-**Q: How much disk space do these environments use?**
-
-A: 
-- generators: ~500 MB
-- solvers-core-cpu: ~2 GB
-- solvers-core-gpu: ~4 GB (includes CUDA toolkit)
-
-**Q: Will this work on Mac/Windows?**
-
-A: 
-- **Mac (Apple Silicon)**: Use CPU environment (no CUDA support)
-- **Mac (Intel)**: Use CPU environment
-- **Windows**: GPU and CPU both work
-- **Linux**: GPU and CPU both work (recommended)
-
-## See Also
-
-- [Experiments Quick Reference](../experiments/QUICKSTART.md) - Create and run experiments
-- [Main README](../README.md) - Repository overview
-- [Experiment Framework](../experiments/README.md) - Detailed experiment documentation
+- **"CUDA out of memory"**: lower `--population-size` (and, for `ga`,
+  `--batch-size`) on the `solver.py` command line, or use a CPU environment.
+- **`torch.cuda.is_available()` prints `False` on a machine with an NVIDIA
+  GPU**: check that the driver works (`nvidia-smi`), then recreate the GPU
+  environment. A system-wide CUDA installation does not interfere with the
+  conda-managed one.
+- **The GPU is not used**: pass `--device cuda` (or `--device mps` on a Mac)
+  explicitly and watch `nvidia-smi` while the solver runs.

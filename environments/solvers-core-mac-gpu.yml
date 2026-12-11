@@ -10,6 +10,6 @@ dependencies:
   - pandas=2.2.3
   - networkx=3.4.2
   - tqdm=4.67.1
-  - psutil=6.1.1               # For experiment framework machine specs
+  - psutil=6.1.1               # Optional: hardware info for reporting results
   - pip:
-    - py-cpuinfo               # For experiment framework (optional, better CPU info)
+    - py-cpuinfo               # Optional: CPU model name for reporting results

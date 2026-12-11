@@ -6,7 +6,7 @@ the instance I/O code, and the benchmark instances committed to the repository.
 ## Running the tests
 
 ```bash
-conda activate sgbench-generators   # or any environment with numpy, networkx, pytest
+conda activate sgbench-generators   # or any environment with numpy and pytest
 python -m pytest tests
 ```
 

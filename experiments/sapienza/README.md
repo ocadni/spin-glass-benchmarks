@@ -6,7 +6,9 @@ This folder contains the solvers, run scripts, and results submitted to the benc
 |---|---|
 | [`code/greedy_solvers/`](code/greedy_solvers/) | Zero-temperature descents: [Greedy](#greedy), [Reluctant](#reluctant), [Random](#random) (`greedy.c`) |
 | [`code/annealing_solvers/Modern/`](code/annealing_solvers/Modern/) | Annealing methods: [Simulated annealing](#simulated-annealing), [Population annealing](#population-annealing), [Global annealing](#global-annealing) (entry point: `optimization/solver.py`) |
+| [`code/annealing_solvers/Legacy/`](code/annealing_solvers/Legacy/) | Support modules (MADE network, global moves, utilities) imported by the Modern solvers |
 | [`results/<family>/`](results/) | `summary.csv` with the reported runs and `notes.md` with the protocol for each problem family |
+| [`previous_data/`](previous_data/) | Earlier EA3D parameter scans and the scripts that summarized them; kept for reference, not used by the website |
 
 A worked example that runs these solvers and reproduces some of the published results is in [`example_notebook/tutorial.ipynb`](../../example_notebook/tutorial.ipynb).
 
@@ -128,7 +130,12 @@ Many annealing methods evolve a **population** of $R$ configurations (replicas) 
 
 In spin glasses, equilibration times grow rapidly as the temperature decreases. A schedule of practical length cannot maintain equilibrium down to low temperature, and each trajectory eventually becomes confined to a single region of the landscape. The outcome of SA therefore depends on the schedule length, and a large number of independent trajectories is generally needed to find the ground state with high probability.
 
-**Configuration of the reported runs.** The reported SA runs evolve $R = 10^5$ independent trajectories in parallel on a GPU. The trajectories do not interact; the population provides a large number of independent attempts within a single run, and the energy of the run is the lowest energy found across the population. Each temperature is followed by a single sweep ($\theta_l = 1$), with $K = 100$ temperatures for $N \le 800$ and $K = 200$ for $N \ge 1000$. With these settings, the total number of sweeps matches that of population annealing, which uses ten times fewer temperatures and ten sweeps per temperature. The details shared with the other annealing implementations are given in [Implementation details](#implementation-details).
+**Configuration of the reported runs.** The reported SA runs evolve $R$ independent trajectories in parallel on a GPU ($R = 10^5$ on SK, $R = 131072$ on EA3D). The trajectories do not interact; the population provides a large number of independent attempts within a single run, and the energy of the run is the lowest energy found across the population.
+
+- **SK, $N \le 300$:** $K = 100$ temperatures with a single sweep each ($\theta_l = 1$), the same protocol for all instances.
+- **SK, $N \ge 400$, and EA3D:** $\theta_l = 10$ sweeps per temperature. Each instance was run at several values of $K$, and each row reports the $K$ with the lowest TTS on that instance.
+
+The values of $\theta_l$ and $K$ of every row are listed in the Parameters column of the [Results](https://ocadni.github.io/spin-glass-benchmarks/results.html) tables, and the values of $K$ that were tried are listed in [`results/sk/notes.md`](results/sk/notes.md) and [`results/ea3d/notes.md`](results/ea3d/notes.md). The details shared with the other annealing implementations are given in [Implementation details](#implementation-details).
 
 ### Population annealing
 
@@ -148,7 +155,13 @@ and a new population of $R$ replicas is drawn from the current one, each replica
 
 The main limitation of PA is the loss of diversity. Since resampling duplicates replicas, the population may become dominated by the descendants of a small number of ancestors occupying the same region of configuration space. If that region does not contain the ground state, local Metropolis dynamics is generally too slow to leave it. PA is therefore most effective when the population is large relative to the number of relevant low-energy regions.
 
-**Configuration of the reported runs.** The reported PA runs use $\theta_l = 10$ sweeps per temperature and multinomial resampling. On SK, they use $R = 10^5$ replicas, with $K = 10$ temperatures for $N \le 800$ and $K = 20$ for $N \ge 1000$. On EA3D, the number of temperatures varies by instance and is listed in the Parameters column of the [Results](https://ocadni.github.io/spin-glass-benchmarks/results.html) tables. The details shared with the other annealing implementations are given in [Implementation details](#implementation-details).
+**Configuration of the reported runs.** The reported PA runs use multinomial resampling, with $R = 10^5$ replicas on SK and $R = 131072$ on EA3D.
+
+- **SK, $N \le 100$:** $K = 10$ temperatures with $\theta_l = 10$ sweeps each, the same protocol for all instances.
+- **SK, $N \ge 200$:** $\theta_l = 1$ sweep per temperature, which at equal total number of sweeps succeeded more often than $\theta_l = 10$ in tests.
+- **EA3D:** $\theta_l = 10$ sweeps per temperature.
+
+Except on the smallest SK sizes, each instance was run at several values of $K$, and each row reports the $K$ with the lowest TTS on that instance. The values of $\theta_l$ and $K$ of every row are listed in the Parameters column of the [Results](https://ocadni.github.io/spin-glass-benchmarks/results.html) tables, and the values of $K$ that were tried are listed in the `notes.md` of each family. The details shared with the other annealing implementations are given in [Implementation details](#implementation-details).
 
 ### Global annealing
 
@@ -197,15 +210,15 @@ The temperature schedule serves two purposes in GA. At each temperature, the mod
 
 The cost of a global move is significant. Generating one configuration requires $N$ sequential steps, each involving a partial matrix–vector product, for a total cost of order $N^2$. This is comparable to one sweep on SK and considerably larger than one sweep on EA3D. Model training also contributes to the running time and is included in the reported times. Whether the larger moves compensate for their cost is one of the questions the benchmark is designed to answer, and the answer may differ between dense and sparse problem families [[Del Bono et al. 2026](#references); [Ciarella et al. 2023](#references)].
 
-**Configuration of the reported runs.** The reported GA runs use $\theta_g = 5$ global moves per temperature, each followed by $\theta_l = 15$ Metropolis sweeps. On SK, they use $R = 10^5$ replicas, with $K = 10$ temperatures for $N \le 800$ and $K = 20$ for $N \ge 1000$. On EA3D, $K$ varies by instance and is listed in the Parameters column of the [Results](https://ocadni.github.io/spin-glass-benchmarks/results.html) tables. The model is trained with the Adam optimizer (learning rate $10^{-3}$, batch size 256) by minimizing the binary cross-entropy, which equals the negative log-likelihood of the population. Initial training runs for up to 40 epochs with learning-rate decay and early stopping; retraining at each subsequent temperature runs for 1 epoch. The details shared with the other annealing implementations are given in [Implementation details](#implementation-details).
+**Configuration of the reported runs.** GA results are currently reported for EA3D only. The runs use $R = 131072$ replicas and $\theta_g = 5$ global moves per temperature, each followed by $\theta_l = 15$ Metropolis sweeps. Each instance was run at several values of $K$, and each row reports the $K$ with the lowest TTS on that instance, as listed in the Parameters column of the [Results](https://ocadni.github.io/spin-glass-benchmarks/results.html) tables. The model is trained with the Adam optimizer (learning rate $10^{-3}$, batch size 256) by minimizing the binary cross-entropy, which equals the negative log-likelihood of the population. Initial training runs for up to 40 epochs with learning-rate decay and early stopping; retraining at each subsequent temperature runs for 1 epoch. The details shared with the other annealing implementations are given in [Implementation details](#implementation-details).
 
 ### Implementation details
 
 The SA, PA, and GA implementations in [`code/annealing_solvers/Modern/optimization/`](code/annealing_solvers/Modern/optimization/) share the conventions below.
 
-- **Schedule.** All reported runs use a geometric (`logT`) schedule. On SK, $T_{\mathrm{start}} = 1.5$ and $T_{\mathrm{end}} = 0.1$, and the population is thermalized with 50 sweeps at $T_{\mathrm{start}}$ before annealing begins.
+- **Schedule.** All reported runs use a geometric (`logT`) schedule with $T_{\mathrm{end}} = 0.1$, and $T_{\mathrm{start}} = 1.5$ on SK or $T_{\mathrm{start}} = 1.92$ on EA3D. The population is thermalized with 50 sweeps at $T_{\mathrm{start}}$ before annealing begins.
 - **Update order.** The order of single-spin updates within a sweep is determined from the coupling graph. If the graph is bipartite, as is the case for the EA3D lattices with even linear size, the spins are divided into two sublattices with no internal couplings, and each sublattice is updated in parallel (checkerboard update). Otherwise, as on the complete SK graph, spins are updated sequentially in a random order drawn anew at each sweep.
-- **Final quench.** After the last temperature, each replica is quenched at $T = 0$: single-spin flips are accepted only if they lower the energy, and sweeps are repeated until a full sweep produces no flips. This removes residual thermal excitations, so that every replica ends in a local minimum.
+- **Final quench.** After the last temperature, each replica is quenched at $T = 0$: single-spin flips are accepted only if they lower the energy, and sweeps are repeated until a full sweep produces no flips. This removes residual thermal excitations, so that every replica ends in a local minimum. In [`solver.py`](code/annealing_solvers/Modern/optimization/solver.py) the quench is off by default and is enabled with `--quench`.
 - **Reported energy.** The energy of a run is the lowest energy reached by any replica, either during the anneal or after the final quench. The reported running time includes the quench and, for GA, model training.
 
 ---

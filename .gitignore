@@ -108,3 +108,10 @@ instances/**/*.txt
 
 # Compiled programs and raw run output of the tutorial notebook
 example_notebook/output/
+
+# OS files
+.DS_Store
+
+# Compiled greedy solver and its local results (build with: cc -O3 -std=c11 greedy.c -lm -o greedy)
+experiments/sapienza/code/greedy_solvers/greedy
+experiments/sapienza/code/greedy_solvers/results.txt
