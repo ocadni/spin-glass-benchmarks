@@ -41,11 +41,4 @@ committed.
 ## Solver tests
 
 There are currently no automated tests of the solvers in
-`experiments/sapienza/code/`. A useful addition would be a regression test that
-runs each solver on a small committed instance with a fixed seed on CPU and
-compares the resulting energy with a stored reference value.
-
-The former snapshot of test instances (`tests/data/instances/`) and the parity
-tests of the old `solvers_v2` package (`test_baseline_parity.py`,
-`tests/data/solver_baselines/`) have been removed; they remain available in the
-git history.
+`experiments/sapienza/code/`.
