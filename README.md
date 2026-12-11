@@ -18,7 +18,7 @@
 
 | Folder | Contents |
 |--------|----------|
-| [`instances/`](instances/) | Benchmark instances (5-per-size sample), the download script, and verified ground-state energies |
+| [`instances/`](instances/) | Benchmark instances (5-per-size sample), the download script, and reference ground-state energies |
 | [`experiments/`](experiments/) | One folder per contributing group: solver code, algorithm descriptions, and results |
 | [`generators/`](generators/) | Instance generators (SK, EA, RRG, XORSAT) |
 | [`scripts/`](scripts/) | Batch generation of the SK set and regeneration of the website results tables |
@@ -41,7 +41,7 @@ the repo, as a quick-access sample — the full set lives on
 [Hugging Face](https://huggingface.co/datasets/Laplaxe/spin-glass-benchmarks)
 and is fetched with the download script below.
 
-**EA3D**: 210 instances total (N=1000: 200 instances, all with exactly known
+**EA3D**: 210 instances total (N=1000: 200 instances, all with best-known
 ground-state energies; N=2744: 10 instances), taken from Del Bono, Luca
 Maria, Federico Ricci-Tersenghi, and Francesco Zamponi. "Demonstrating real
 advantage of machine learning–enhanced Monte Carlo for combinatorial
@@ -49,9 +49,12 @@ optimization." *Proceedings of the National Academy of Sciences* 123.19
 (2026): e2534768123. As with SK, only 5 per size are committed to the repo
 (N=1000, N=2744); the rest are distributed via the same Hugging Face dataset
 (see Downloading Instances below). Only N=1000 and N=2744 are populated (additional N values are planned).
-The exact ground-state energies per spin of the N=1000 instances are in
-[`instances/verified_gs/ea3d/N1000/energies.csv`](instances/verified_gs/ea3d/N1000/energies.csv)
-(columns `seed`, `energy`).
+The best-known ground-state energies per spin of the N=1000 instances, from
+Del Bono et al., are in
+[`instances/reference_gs/ea3d/N1000/energies.csv`](instances/reference_gs/ea3d/N1000/energies.csv)
+(columns `seed`, `energy`). They are the lowest energies found in that work and
+were checked against longer simulations, but they are not proven to be the
+exact ground states.
 
 ### Instance File Format
 

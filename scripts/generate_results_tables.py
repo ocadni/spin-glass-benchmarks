@@ -38,7 +38,7 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parents[1]
 EXPERIMENTS_DIR = REPO_ROOT / "experiments"
 INSTANCES_DIR = REPO_ROOT / "instances"
-VERIFIED_GS_DIR = INSTANCES_DIR / "verified_gs"
+REFERENCE_GS_DIR = INSTANCES_DIR / "reference_gs"
 RESULTS_QMD = REPO_ROOT / "docs" / "results.qmd"
 
 # Base URL of the experiments/ folder on GitHub; uploader names link to
@@ -159,19 +159,19 @@ def collect_rows_by_family() -> dict[str, list[Row]]:
     return rows_by_family
 
 
-def load_verified_gs() -> dict[tuple[str, int, int], float]:
-    """Map (family, N, seed) -> exact ground-state energy.
+def load_reference_gs() -> dict[tuple[str, int, int], float]:
+    """Map (family, N, seed) -> best-known (not proven) ground-state energy.
 
-    Reads instances/verified_gs/<FAMILY>/N<size>/energies.csv (columns:
+    Reads instances/reference_gs/<FAMILY>/N<size>/energies.csv (columns:
     seed, energy), one file per family/size directory, mirroring the
     corresponding instances/<family>/N<size>/ layout. The family directory
     name's casing follows instances/ (e.g. "EA3D"), so matching against the
     lowercase KNOWN_FAMILIES keys is case-insensitive.
     """
-    verified: dict[tuple[str, int, int], float] = {}
-    if not VERIFIED_GS_DIR.is_dir():
-        return verified
-    for family_dir in sorted(VERIFIED_GS_DIR.iterdir()):
+    reference_energies: dict[tuple[str, int, int], float] = {}
+    if not REFERENCE_GS_DIR.is_dir():
+        return reference_energies
+    for family_dir in sorted(REFERENCE_GS_DIR.iterdir()):
         if not family_dir.is_dir():
             continue
         family = family_dir.name.lower()
@@ -196,18 +196,18 @@ def load_verified_gs() -> dict[tuple[str, int, int], float]:
                     continue
                 for line_num, record in enumerate(reader, start=2):
                     try:
-                        verified[(family, n, int(record["seed"]))] = float(record["energy"])
+                        reference_energies[(family, n, int(record["seed"]))] = float(record["energy"])
                     except (ValueError, TypeError) as exc:
                         print(f"warning: {csv_path}:{line_num}: {exc}", file=sys.stderr)
-    return verified
+    return reference_energies
 
 
-def render_table(family: str, rows: list[Row], verified: dict[tuple[str, int, int], float]) -> str:
-    verified_for_family = {
-        (n, seed): energy for (f, n, seed), energy in verified.items() if f == family
+def render_table(family: str, rows: list[Row], reference_energies: dict[tuple[str, int, int], float]) -> str:
+    reference_for_family = {
+        (n, seed): energy for (f, n, seed), energy in reference_energies.items() if f == family
     }
 
-    if not rows and not verified_for_family:
+    if not rows and not reference_for_family:
         return (
             "TODO: populate from experiments.\n\n"
             "| N | Seed | Best Algorithm | Uploader | Hardware | Energy | TTS (s) |\n"
@@ -229,7 +229,7 @@ def render_table(family: str, rows: list[Row], verified: dict[tuple[str, int, in
         best_by_key[key] = min(tied_rows, key=lambda r: (r.tts, r.program_name, r.researcher, r.hardware))
 
     keys_by_n: dict[int, list[int]] = {}
-    for (n, seed) in set(best_by_key) | set(verified_for_family):
+    for (n, seed) in set(best_by_key) | set(reference_for_family):
         keys_by_n.setdefault(n, []).append(seed)
 
     blocks = ["::: {.panel-tabset}"]
@@ -241,9 +241,9 @@ def render_table(family: str, rows: list[Row], verified: dict[tuple[str, int, in
         ]
         for seed in sorted(keys_by_n[n]):
             best = best_by_key.get((n, seed))
-            reference_energy = verified_for_family.get((n, seed))
+            reference_energy = reference_for_family.get((n, seed))
             if best is None:
-                # Verified ground state with no submitted solver run yet.
+                # Reference ground-state energy with no submitted solver run yet.
                 lines.append(f"| {seed} | — | — | — | {reference_energy:.7g}$^\\dagger$ | — |")
                 continue
             if reference_energy is None:
@@ -406,10 +406,10 @@ def update_results_qmd(sections: dict[str, str]) -> None:
 
 def main() -> None:
     rows_by_family = collect_rows_by_family()
-    verified = load_verified_gs()
+    reference_energies = load_reference_gs()
 
     sections = {
-        family: render_table(family, rows, verified)
+        family: render_table(family, rows, reference_energies)
         for family, rows in rows_by_family.items()
     }
     sections["all"] = render_all_section(rows_by_family)

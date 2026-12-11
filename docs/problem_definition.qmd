@@ -229,8 +229,9 @@ The 3D EA (EA3D) instances currently in the benchmark are taken from
 ($N=1000$, 200 instances) and $L=14$ ($N=2744$, 10 instances) with periodic
 boundary conditions, so that each instance has $3N$ couplings. The couplings are
 Gaussian with zero mean and unit variance, and there is no external field. The
-$N=1000$ set additionally has exactly known ground-state energies for every
-instance.
+$N=1000$ set additionally comes with a best-known ground-state energy for every
+instance: the lowest energy found in [@delbono2026], checked against longer
+simulations but not proven to be the exact ground state.
 
 ### Why it is included
 

@@ -1,8 +1,9 @@
 **Success probability and TTS**
 
-For $N = 1000$ ($L = 10$) the reference energy is the verified ground state.
-For $N = 2744$ ($L = 14$) it is the lowest energy found by earlier long Global
-Annealing runs, which is not verified. The reference energies have 5
+For $N = 1000$ ($L = 10$) the reference energy is the best-known ground-state
+energy from Del Bono et al. (PNAS 2026), checked there against longer
+simulations but not proven to be exact. For $N = 2744$ ($L = 14$) it is the
+lowest energy found by our earlier long Global Annealing runs. The reference energies have 5
 decimals, so a run succeeds if its energy per spin is within
 $5.5 \times 10^{-6}$ of the reference. Rows that reach the reference report
 the reference energy. No run went below the reference. Rows whose best energy

@@ -42,7 +42,7 @@ the reference get success_probability 0 and TTS inf.
 --snap-to-reference (for EA3D, whose reference files have 5 decimals while
 runs print 6): a new row whose best energy is within the tolerance of the
 reference reports the reference energy as min_energy, so that the website
-matches it to the verified ground state (generate_results_tables.py compares
+matches it to the reference ground-state energy (generate_results_tables.py compares
 energies at 1e-6).
 
 Commands used on 2026-11-26 (run from this folder):
@@ -54,7 +54,7 @@ Commands used on 2026-11-26 (run from this folder):
         --drop "Global Annealing" --success-tolerance 1.5e-6 --per-instance
   EA3D: --summary ../../../results/ea3d/summary.csv
         --pa results_parts_ea3d_pa_* --sa results_parts_ea3d_sa_* --ga results_parts_ea3d_ga_*
-        --reference 1000=../../../../../instances/verified_gs/ea3d/N1000/energies.csv
+        --reference 1000=../../../../../instances/reference_gs/ea3d/N1000/energies.csv
                     2744=../../../previous_data/multiple_instances_L14/best_energies.txt
         --success-tolerance 5.5e-6 --snap-to-reference --per-instance
 """

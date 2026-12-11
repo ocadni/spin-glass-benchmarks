@@ -6,7 +6,7 @@ per run: a leading block of run-parameter columns (4 for GA_alternative, 3 for
 PA_alternative) followed by three fixed columns:
     <params...> best_energy_found final_energy elapsed_time
 
-best_energies.txt (seed, best_energy) gives the reference ground-truth minimum
+best_energies.txt (seed, best_energy) gives the reference (best-known) minimum
 energy for each seed. If a data directory has no best_energies.txt (some
 instance sets were never independently verified), the reference energy for
 each seed is instead derived as the lowest best_energy_found across that
