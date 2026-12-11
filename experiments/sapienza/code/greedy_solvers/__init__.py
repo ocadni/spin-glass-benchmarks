@@ -1,6 +1,1 @@
-"""Refactored solver package scaffold.
-
-The current goal of this package is parity with the pre-refactor solver
-baselines stored under tests/data/solver_baselines.
-"""
-
+"""Greedy, reluctant, and random zero-temperature descent solvers (C code and run scripts)."""

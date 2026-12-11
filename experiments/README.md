@@ -17,7 +17,7 @@ experiments/
     │   └── ...
     └── results/
         └── <family>/         # sk, ea2d, ea3d, or rrg
-            ├── summary.csv   # Mandatory — one row per run, see below
+            ├── summary.csv   # Mandatory — one row per algorithm × instance × configuration
             └── notes.md      # Optional — additional notes for this family
 ```
 
@@ -25,7 +25,7 @@ The folder name is the **uploader** name: every row of the results tables
 shows it in the Uploader column, linked to this folder on GitHub. The
 `README.md` is what readers land on when they follow that link, so it should
 describe every algorithm the group submits; the
-[Algorithms page](https://ocadni.github.io/spin-glass-benchmarks/algorithms.html#sec-adding)
+[Algorithms page](https://ocadni.github.io/spin-glass-benchmarks/submit.html#sec-adding)
 explains what each description should contain, and its table should get one
 row per new algorithm.
 
@@ -37,7 +37,7 @@ submitted results and notes.
 
 ## Submitting results: summary.csv
 
-Each `results/<family>/summary.csv` is a plain CSV with one row per run.
+Each `results/<family>/summary.csv` is a plain CSV with one row per algorithm, instance, and reported configuration (summarizing the repeated runs).
 These columns are mandatory:
 
 | Column | Meaning |
@@ -68,7 +68,7 @@ abbreviates their parameter names for display:
 |---|---|---|
 | `global_steps_per_temperature` (GA only) | $\theta_g$ | Number of global (population-level) Monte Carlo steps performed at each temperature |
 | `MCS_per_global_steps` (GA only) | $\theta_l$ | Number of local (single-spin) Monte Carlo sweeps performed between global steps |
-| `MCS_per_temperature` (PA only) | $\theta_l$ | Number of local (single-spin) Monte Carlo sweeps performed at each temperature |
+| `MCS_per_temperature` (SA and PA) | $\theta_l$ | Number of local (single-spin) Monte Carlo sweeps performed at each temperature |
 | `number_of_temperatures` | Num. temp. | Number of temperatures in the annealing schedule |
 | `schedule` | Schedule | Name of the temperature schedule (e.g. `logT` for logarithmic spacing) |
 

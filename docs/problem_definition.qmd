@@ -6,7 +6,10 @@ abstract: |
   This page defines the core optimization problems used in the benchmark suite.
   The emphasis is on why spin glasses and XORSAT form useful controlled families
   of hard discrete optimization problems, and on the precise mathematical
-  definitions of the instance classes included in the repository.
+  definitions of the instance classes considered by the benchmark. Instances and
+  results are currently available for the Sherrington--Kirkpatrick (SK) and
+  three-dimensional Edwards--Anderson (EA3D) models; two-dimensional EA, sparse
+  random-graph spin glasses, and XORSAT are a work in progress.
 format:
   html:
     toc: true
@@ -74,6 +77,16 @@ The current scope contains two main classes of problems:
 The following sections define these problems and explain the role played by each
 family in the benchmark.
 
+::: {.callout-note}
+## Current status
+Instances and results are currently available for the **SK** model and the
+**three-dimensional EA (EA3D)** model. Two-dimensional EA, sparse random-graph
+(RRG) spin glasses, and XORSAT are a **work in progress**: their definitions are
+given below because they are planned additions, but no instances or results have
+been published for them yet. See the [Results](results.qmd) page for the
+families currently covered.
+:::
+
 # Spin-glass optimization problems {#sec-spin-glass}
 
 ## General Ising spin-glass formulation {#sec-ising-general}
@@ -130,6 +143,14 @@ where the couplings $J_{ij}$ are independent random variables, commonly Gaussian
 with zero mean and unit variance or bimodal $J_{ij}\in\{-1,+1\}$. The factor
 $1/\sqrt{N}$ gives an extensive thermodynamic normalization [@sherrington1975].
 
+**Instances in the repository.** The SK instances use Gaussian couplings with zero
+mean and no external field, for $N = 50, 100, 200, 300, 400, 600, 800, 1000,
+1200, 1400, 1600, 2000$ (100 instances per size). The $1/\sqrt{N}$ factor is
+already included in the stored couplings, which are drawn with standard deviation
+$1/\sqrt{N}$: the energy of a configuration is therefore computed from the file as
+$H(\mathbf{s}) = -\sum_{i<j} J_{ij} s_i s_j$, without rescaling again by
+$1/\sqrt{N}$.
+
 ### Why it is included
 
 SK is the canonical dense spin-glass benchmark. It is mathematically central
@@ -157,10 +178,6 @@ not native to most near-term quantum hardware. Therefore, when SK is used on
 sparse hardware, one must distinguish algorithmic difficulty from the overhead of
 embedding a dense graph into a sparse device topology.
 
-<div style="color: #c1121f; font-weight: 600; margin: 1rem 0;">
-For now, SK and three-dimensional EA (EA3D) have been added. 2D EA, random graph, and XORSAT problems will be added in the future.
-</div>
-
 ## Edwards--Anderson model {#sec-ea}
 
 ### Definition
@@ -180,6 +197,11 @@ couplings are usually drawn from either a Gaussian or bimodal distribution
 depending on the intended benchmark use.
 
 ### Two-dimensional EA
+
+::: {.callout-warning}
+## Work in progress
+Two-dimensional EA instances are not yet part of the published benchmark: no instances or results are currently available in the repository. The definition below documents the planned family.
+:::
 
 The two-dimensional zero-field EA model plays a special role. For planar
 instances without magnetic fields, exact ground states can be found in polynomial
@@ -202,9 +224,13 @@ model is therefore a natural finite-dimensional hard benchmark: it preserves
 local interactions and geometric structure, but it is no longer an exactly
 solvable validation case.
 
-The 3D EA (EA3D) instances currently in the benchmark, for $N=1000$ and
-$N=2744$, are taken from [@delbono2026]; the $N=1000$ set additionally has
-exactly known ground-state energies for every instance.
+The 3D EA (EA3D) instances currently in the benchmark are taken from
+[@delbono2026]. They are defined on cubic lattices of linear size $L=10$
+($N=1000$, 200 instances) and $L=14$ ($N=2744$, 10 instances) with periodic
+boundary conditions, so that each instance has $3N$ couplings. The couplings are
+Gaussian with zero mean and unit variance, and there is no external field. The
+$N=1000$ set additionally has exactly known ground-state energies for every
+instance.
 
 ### Why it is included
 
@@ -221,6 +247,11 @@ from local geometric hardness. In particular:
 
 ## Spin glasses on sparse random graphs {#sec-rrg}
 
+::: {.callout-warning}
+## Work in progress
+Sparse random-graph (RRG) spin-glass instances are not yet part of the published benchmark: no instances or results are currently available in the repository. The definition below documents the planned family.
+:::
+
 ### Definition
 
 Sparse random-graph spin glasses place pairwise Ising interactions on random
@@ -232,7 +263,7 @@ H_G(\mathbf{s})
 = - \sum_{(i,j)\in E} J_{ij} s_i s_j .
 $$
 
-The main sparse graph ensemble used in the benchmark is the random regular graph
+The main sparse graph ensemble planned for the benchmark is the random regular graph
 (RRG). In a $c$-regular graph, every vertex has exactly $c$ neighbours. Couplings
 may again be Gaussian or bimodal. Erdős--Rényi graphs with fixed average degree
 can also be considered, but RRG instances are often cleaner because the degree is
@@ -267,6 +298,11 @@ For the benchmark, these instances are particularly important because they are
 scalable and tunable while remaining conceptually close to spin-glass theory.
 
 # XORSAT optimization problems {#sec-xorsat}
+
+::: {.callout-warning}
+## Work in progress
+XORSAT instances are not yet part of the published benchmark: no instances or results are currently available in the repository. The definition below documents the planned family.
+:::
 
 ## General XORSAT formulation {#sec-xorsat-general}
 
@@ -353,13 +389,13 @@ are part of what the benchmark should make explicit.
 
 # Summary of benchmark roles {#sec-summary}
 
-| Family | Topology | Native interaction | Main benchmark role |
-|---|---|---|---|
-| SK | Complete graph | Pairwise Ising | Dense mean-field spin glass with strong theoretical control |
-| EA 2D | Two-dimensional lattice | Pairwise Ising | Local spin glass with exact ground truth in selected zero-field planar cases |
-| EA 3D | Three-dimensional lattice | Pairwise Ising | Hard finite-dimensional local spin-glass benchmark |
-| RRG spin glass | Sparse random regular graph | Pairwise Ising | Finite-connectivity mean-field benchmark with tunable degree |
-| 3-XORSAT | Random or planted hypergraph | Three-body parity constraints | Constraint-satisfaction benchmark with known/planted solutions and entropic hardness |
+| Family | Topology | Native interaction | Main benchmark role | Status |
+|---|---|---|---|---|
+| SK | Complete graph | Pairwise Ising | Dense mean-field spin glass with strong theoretical control | Available |
+| EA 2D | Two-dimensional lattice | Pairwise Ising | Local spin glass with exact ground truth in selected zero-field planar cases | Work in progress |
+| EA 3D | Three-dimensional lattice | Pairwise Ising | Hard finite-dimensional local spin-glass benchmark | Available |
+| RRG spin glass | Sparse random regular graph | Pairwise Ising | Finite-connectivity mean-field benchmark with tunable degree | Work in progress |
+| 3-XORSAT | Random or planted hypergraph | Three-body parity constraints | Constraint-satisfaction benchmark with known/planted solutions and entropic hardness | Work in progress |
 
 The benchmark is therefore not based on a single notion of hardness. SK tests
 dense mean-field glassiness; EA tests finite-dimensional locality; RRG spin

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from generators.generate_rrg import save_rrg
 from generators.pairwise_instance import PairwiseInstance
 from generators.pairwise_io import (
     format_instance_number,
@@ -14,7 +15,7 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 def test_load_existing_benchmark_format():
-    path = ROOT / "tests/data" / "instances" / "sk" / "N50" / "sk_couplings_N50_J0_seed1051730.txt"
+    path = ROOT / "instances" / "sk" / "N50" / "sk_couplings_N50_J0_seed1051732.txt"
 
     instance = load_pairwise_instance(path)
 
@@ -22,7 +23,7 @@ def test_load_existing_benchmark_format():
     assert instance.num_spins == 50
     assert len(instance.fields) == 50
     assert len(instance.interactions) == 1225
-    assert instance.metadata["seed"] == "1051730"
+    assert instance.metadata["seed"] == "1051732"
 
 
 def test_round_trip_preserves_instance_hash_and_rows(tmp_path):
@@ -81,8 +82,8 @@ def test_writer_uses_legacy_five_decimal_format(tmp_path):
     ]
 
 
-def test_rrg_loader_infers_graph_generation_metadata():
-    path = ROOT / "tests/data" / "instances" / "rrg" / "N50" / "rrg_couplings_N50_J0_seed4051730.txt"
+def test_rrg_loader_infers_graph_generation_metadata(tmp_path):
+    path = save_rrg(50, degree=3, seed=4051730, outdir=tmp_path)
 
     instance = load_pairwise_instance(path)
 

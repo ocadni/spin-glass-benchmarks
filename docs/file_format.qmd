@@ -6,24 +6,26 @@ date: last-modified
 
 # Instance File Formats
 
-This document describes the simple text-based formats used for storing spin-glass and XORSAT instances in this repository. The current V0 schema below specifies the pairwise spin-glass format; XORSAT instances follow the same metadata-first convention as their row schema is finalized.
+This document describes the simple text-based format used for storing benchmark instances in this repository. The current V0 schema below specifies the pairwise spin-glass format, used by all published instances (SK and EA3D). The format for XORSAT instances, which are still a work in progress, will follow the same metadata-first convention once its row schema is finalized.
 
 ## Spin-Glass Format Specification
 
 An instance file is a plain text file with the following structure:
 
-1.  The first line is a metadata comment beginning with `#`. It records values such as `model`, `N`, `meanJ`, `seed`, `distribution`, `field`, `num_fields`, and `num_couplings`.
+1.  The first line is a metadata comment beginning with `#`, made of space-separated `key=value` pairs. It always records `model`, `N`, `meanJ`, `seed`, `distribution`, `field`, `num_fields`, and `num_couplings`. Family-specific keys may follow: `dim` for Edwards--Anderson lattices (e.g. `dim=3` for EA3D), and `graph`, `degree`, and `graph_seed` for random-graph instances.
 
 2.  The following `num_fields` lines each describe an external field, with two space-separated values:
     -   `i`: The spin index.
     -   `h_i`: The external field on spin `i`.
 
 3.  The remaining `num_couplings` lines each describe a coupling, with three space-separated values:
-    -   `i`: The index of the first spin (1-based or 0-based, should be consistent).
+    -   `i`: The index of the first spin (0-based, from `0` to `N-1`).
     -   `j`: The index of the second spin.
     -   `J_ij`: The value of the coupling constant between spin `i` and `j`. This is a floating-point number.
 
-Floating-point fields and couplings are written with at most five decimal places. Benchmark files are grouped as `benchmarks/<model>/N<size>/<filename>`.
+Couplings are stored exactly as they enter the energy $H(\mathbf{s}) = -\sum_{i<j} J_{ij} s_i s_j - \sum_i h_i s_i$; in particular, the $1/\sqrt{N}$ normalization of the SK model is already included. Instances produced by the repository generators (SK) are written with at most five decimal places; the EA3D instances, taken from Del Bono et al. (PNAS 2026) [@delbono2026], use six decimal places.
+
+Benchmark files are grouped as `instances/<model>/N<size>/<model>_couplings_N<size>_J<meanJ>_seed<seed>.txt`, for example `instances/ea3d/N1000/ea3d_couplings_N1000_J0_seed110046.txt`. The repository contains a small sample of instances for each size; the complete collections can be downloaded from the [Hugging Face dataset](https://huggingface.co/datasets/Laplaxe/spin-glass-benchmarks) as described in the [README](https://github.com/ocadni/spin-glass-benchmarks#downloading-instances).
 
 ## Example
 

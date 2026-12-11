@@ -12,6 +12,8 @@
 - **1,200 SK benchmark instances** (12 sizes × 100 seeds each), full sets on [Hugging Face](https://huggingface.co/datasets/Laplaxe/spin-glass-benchmarks), a 5-per-size sample committed to the repo → [Details](#available-instances)
 - **210 EA3D (3D Edwards-Anderson) benchmark instances** (N=1000 and N=2744), taken from [Del Bono, Ricci-Tersenghi & Zamponi, PNAS 2026](https://doi.org/10.1073/pnas.2534768123), full sets on [Hugging Face](https://huggingface.co/datasets/Laplaxe/spin-glass-benchmarks), a 5-per-size sample committed to the repo → [Details](#available-instances)
 - **Group submissions**: solver code + benchmark results per group → [Guide](experiments/QUICKSTART.md)
+- **Work in progress**: 2D Edwards-Anderson, sparse random-graph (RRG) spin glasses, and XORSAT. Their definitions are on the [Problems page](https://ocadni.github.io/spin-glass-benchmarks/problem_definition.html) and generators are in [`generators/`](generators/), but no instances or results have been published for them yet.
+
 ---
 
 ## Available Instances
@@ -19,7 +21,7 @@
 | Family | Description | Sizes | Seeds per size | Location |
 |--------|-------------|-------|-----------------|----------|
 | **SK** | Sherrington-Kirkpatrick (fully connected) | 50, 100, 200, 300, 400, 600, 800, 1000, 1200, 1400, 1600, 2000 | 100 | `instances/sk/` |
-| **EA3D** | Edwards-Anderson, 3D cubic lattice, periodic boundaries | 1000, 2744 | 200, 12 | `instances/ea3d/` |
+| **EA3D** | Edwards-Anderson, 3D cubic lattice, periodic boundaries | 1000, 2744 | 200, 10 | `instances/ea3d/` |
 
 **SK**: 1,200 instances total. Only 5 per size (60 files) are committed to
 the repo, as a quick-access sample — the full set lives on
@@ -80,13 +82,12 @@ Downloaded files land directly under `instances/<family>/N<N>/`, alongside
 the committed sample. `--type ea2d` is recognized by the CLI but has no
 instances yet, on the Hub or otherwise.
 
-Maintainers adding new instance files to `instances/sk/` or `instances/ea3d/`
-should push the full set to the Hub with
-[`instances/upload_instances.py`](instances/upload_instances.py) (same
-dependency, requires write access to the dataset repo):
+Maintainers adding new instance files should also upload the full set to the
+Hugging Face dataset (write access required), keeping the same
+`<family>/N<N>/<filename>` layout used in the repository, for example:
 
 ```bash
-python instances/upload_instances.py --type ea3d
+huggingface-cli upload Laplaxe/spin-glass-benchmarks instances/ea3d ea3d --repo-type dataset
 ```
 
 ---
@@ -187,7 +188,12 @@ quarto render docs --to html
 
 ## Generating Instances
 
-Instances are **pre-generated** and committed to the repository. To create new ones:
+The benchmark instances are **pre-generated**: a 5-per-size sample is
+committed to the repository and the full sets are on Hugging Face. The SK
+instances were produced with the generators in [`generators/`](generators/)
+and can be regenerated deterministically; the EA3D instances are taken from
+Del Bono et al. (PNAS 2026) and are not produced by these generators. To create
+new instances:
 
 ```bash
 # Setup
@@ -197,11 +203,12 @@ conda activate sgbench-generators
 # Generate single instance
 python generators/generator.py sk 100 --seed 12345 --outdir instances/sk
 
-# Regenerate all systematic instances
+# Regenerate the full systematic SK set (12 sizes x 100 seeds)
 bash scripts/generate_random_seed_systematic.sh
-
-# Verify integrity
-python -m pytest tests/generators/test_reference_instances.py
 ```
 
-[Generator documentation →](https://ocadni.github.io/spin-glass-benchmarks/implementation/instances.html#generation-methodology)
+The seed of repetition `r` (1 to 100) at size `N` is `1729 + 10^6 + 1000 N + 3 r`.
+The EA2D, EA3D, and RRG loops in the script are commented out, since these
+families are not (yet) generated in this way.
+
+See the [file-format specification](https://ocadni.github.io/spin-glass-benchmarks/file_format.html) for the output format.

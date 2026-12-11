@@ -148,28 +148,22 @@ conda env create -f environments/generators.yml
 
 ```bash
 conda activate sgbench-generators
-python generators/generate_sk.py --N 100 --num 10 --seed 42
+python generators/generator.py sk 100 --seed 42 --outdir instances/sk
 ```
 
-### Run Experiments (Main Workflow)
+### Run the Reference Solvers (Main Workflow)
 
 ```bash
-conda activate sgbench-solvers-gpu  # or sgbench-solvers-core
-python -m experiments.src.cli experiments/yourname/my_experiment/experiment_meta.json
+conda activate sgbench-solvers-gpu  # or sgbench-solvers-core / sgbench-solvers-mac-gpu
+python experiments/sapienza/code/annealing_solvers/Modern/optimization/solver.py \
+  instances/ea3d/N1000/ea3d_couplings_N1000_J0_seed418527.txt sa \
+  --population-size 256 --num-steps-mc 10 --num-temps 100
 ```
 
-### Analyze Results
-
-```bash
-conda activate sgbench-solvers-gpu  # or sgbench-solvers-core
-python
->>> from pathlib import Path
->>> from experiments.src.analysis import load_experiment
->>> exp = load_experiment(Path("experiments/yourname/my_experiment"))
->>> results = exp.get_algorithm_results("simulated_annealing")
->>> for r in results:
-...     print(f"{r.instance_path}: {r.metrics['final_min_energy']:.4f}")
-```
+See the [repository README](../README.md#benchmark-annealing-solvers) for the
+other solvers and options, and the
+[tutorial notebook](../example_notebook/tutorial.ipynb) for a complete
+workflow including result analysis.
 
 ## Updating Environments
 

@@ -9,7 +9,6 @@ project:
     - results.qmd
     - file_format.qmd
     - submit.qmd
-    - project_contract.qmd
 
 website:
   title: "Spin-Glass and XORSAT Benchmarks"

@@ -11,7 +11,7 @@ from pathlib import Path
 
 from huggingface_hub import HfApi, snapshot_download
 
-REPO_ID = "Laplaxe/spin-glass-benchmarks"  # TODO: set to your HF dataset repo id
+REPO_ID = "Laplaxe/spin-glass-benchmarks"
 
 ALL_TYPES = {"sk", "ea2d", "ea3d"}
 IMPLEMENTED_TYPES = {"sk", "ea3d"}

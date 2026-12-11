@@ -25,7 +25,8 @@ See [experiments/sapienza/](sapienza/) for a working example.
    [sapienza/README.md](sapienza/README.md), and add one row per algorithm to
    the table in `docs/algorithms.qmd`.
 3. Create `experiments/<your_group>/results/<family>/summary.csv` with one
-   row per run. Mandatory columns:
+   row per algorithm, instance, and reported configuration (summarizing the
+   repeated runs). Mandatory columns:
 
    `N, seed, min_energy, average_time, success_probability, TTS, hardware, program_name`
 
