@@ -16,7 +16,7 @@ replicas (independent replicas for Simulated Annealing), a `logT` schedule
 from $T = 1.5$ to $T = 0.1$, 50 thermalization sweeps at $T = 1.5$, and a
 final $T = 0$ quench of the population (single-spin flips accepted only if
 they lower the energy, until none does). Population Annealing uses
-multinomial resampling. Each instance is run 10 times. A run's energy is the
+systematic resampling. Each instance is run 10 times. A run's energy is the
 lowest one it reaches, during the anneal or in the quench, and its runtime
 includes the thermalization and the quench.
 
