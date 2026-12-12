@@ -23,7 +23,7 @@ and, for Global Annealing, the training of the MADE network.
 
 | | Per temperature |
 |---|---|
-| Population Annealing | 10 local sweeps, multinomial resampling |
+| Population Annealing | 10 local sweeps, systematic resampling |
 | Simulated Annealing | 10 local sweeps |
 | Global Annealing | 5 global (MADE) steps, each followed by 15 local sweeps |
 
