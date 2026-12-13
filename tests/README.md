@@ -30,6 +30,10 @@ generated instances; they are not tests.
   (`N`, `meanJ`, `distribution`, `field`, `seed`) with `generators/generate_sk.py`
   and must be byte-identical to the committed file. This guarantees that the
   full SK set on Hugging Face can be reproduced from the generator.
+- **RRG**: each file is regenerated from the parameters in its header
+  (`N`, `degree`, `meanJ`, `distribution`, `field`, `seed`) with
+  `generators/generate_rrg.py` and must be byte-identical to the committed
+  file, so that the full RRG set can be reproduced from the generator.
 - **EA3D**: these instances are taken from Del Bono et al. (PNAS 2026) and
   cannot be regenerated. Each file must be a well-formed instance on a periodic
   cubic lattice: `dim=3` header, $N = L^3$, zero fields, and exactly the $3N$

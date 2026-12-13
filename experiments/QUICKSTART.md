@@ -45,7 +45,7 @@ See [experiments/sapienza/](sapienza/) for a working example.
 - `sk`: Sherrington-Kirkpatrick
 - `ea2d`: 2D Edwards-Anderson (planned, no instances yet)
 - `ea3d`: 3D Edwards-Anderson
-- `rrg`: Random Regular Graph (planned, no instances yet)
+- `rrg`: spin glass on random regular graphs (degree 3)
 
 ## Full Documentation
 

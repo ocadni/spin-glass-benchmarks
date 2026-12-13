@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Write PA / SA / GA num_temps scans into a website summary.csv (SK or EA3D).
+"""Write PA / SA / GA num_temps scans into a website summary.csv (SK, EA3D or RRG).
 
 Usage (see the bottom of this docstring for the commands of 2026-11-26):
     python update_website_summary.py --summary SUMMARY_CSV \
@@ -57,6 +57,15 @@ Commands used on 2026-11-26 (run from this folder):
         --reference 1000=../../../../../instances/reference_gs/ea3d/N1000/energies.csv
                     2744=../../../previous_data/multiple_instances_L14/best_energies.txt
         --success-tolerance 5.5e-6 --snap-to-reference --per-instance
+
+Command used on 2026-12-13 for RRG (k = 3, N = 32 ... 1024; summary.csv
+started from the header line only; the part folders are from the RRG runs of
+2026-11-30 / 12-01, with the local updates in colour groups):
+  RRG:  --summary ../../../results/rrg/summary.csv
+        --pa results_parts_rrg_k3_pa --ga results_parts_rrg_k3_ga
+        --reference-dirs results_parts_rrg_k3_{pa,ga}_pilot results_parts_rrg_k3_{pa,ga}_warmupcheck
+                         results_parts_rrg_k3_ga_N1024_sumJ
+        --success-tolerance 1.5e-6 --per-instance
 """
 
 from __future__ import annotations

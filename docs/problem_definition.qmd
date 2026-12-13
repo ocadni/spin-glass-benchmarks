@@ -7,9 +7,10 @@ abstract: |
   The emphasis is on why spin glasses and XORSAT form useful controlled families
   of hard discrete optimization problems, and on the precise mathematical
   definitions of the instance classes considered by the benchmark. Instances and
-  results are currently available for the Sherrington--Kirkpatrick (SK) and
-  three-dimensional Edwards--Anderson (EA3D) models; two-dimensional EA, sparse
-  random-graph spin glasses, and XORSAT are a work in progress.
+  results are currently available for the Sherrington--Kirkpatrick (SK) model,
+  the three-dimensional Edwards--Anderson (EA3D) model, and spin glasses on
+  random regular graphs (RRG); two-dimensional EA and XORSAT are a work in
+  progress.
 format:
   html:
     toc: true
@@ -79,12 +80,12 @@ family in the benchmark.
 
 ::: {.callout-note}
 ## Current status
-Instances and results are currently available for the **SK** model and the
-**three-dimensional EA (EA3D)** model. Two-dimensional EA, sparse random-graph
-(RRG) spin glasses, and XORSAT are a **work in progress**: their definitions are
-given below because they are planned additions, but no instances or results have
-been published for them yet. See the [Results](results.qmd) page for the
-families currently covered.
+Instances and results are currently available for the **SK** model, the
+**three-dimensional EA (EA3D)** model, and **spin glasses on random regular
+graphs (RRG)** of degree 3. Two-dimensional EA and XORSAT are a **work in
+progress**: their definitions are given below because they are planned
+additions, but no instances or results have been published for them yet. See
+the [Results](results.qmd) page for the families currently covered.
 :::
 
 # Spin-glass optimization problems {#sec-spin-glass}
@@ -248,11 +249,6 @@ from local geometric hardness. In particular:
 
 ## Spin glasses on sparse random graphs {#sec-rrg}
 
-::: {.callout-warning}
-## Work in progress
-Sparse random-graph (RRG) spin-glass instances are not yet part of the published benchmark: no instances or results are currently available in the repository. The definition below documents the planned family.
-:::
-
 ### Definition
 
 Sparse random-graph spin glasses place pairwise Ising interactions on random
@@ -264,11 +260,23 @@ H_G(\mathbf{s})
 = - \sum_{(i,j)\in E} J_{ij} s_i s_j .
 $$
 
-The main sparse graph ensemble planned for the benchmark is the random regular graph
+The sparse graph ensemble used in the benchmark is the random regular graph
 (RRG). In a $c$-regular graph, every vertex has exactly $c$ neighbours. Couplings
 may again be Gaussian or bimodal. Erdős--Rényi graphs with fixed average degree
 can also be considered, but RRG instances are often cleaner because the degree is
 controlled exactly.
+
+**Instances in the repository.** The RRG instances have degree $c = 3$, Gaussian
+couplings with zero mean and unit variance, and no external field, for
+$N = 32, 64, 128, 256, 512, 1024$ (100 instances per size), so that each
+instance has $3N/2$ couplings. Each graph is drawn uniformly among the simple
+3-regular graphs on $N$ vertices (configuration model, rejecting pairings with
+self-loops or repeated edges). Because the degree does not grow with $N$, no
+size-dependent normalization is needed: the energy is computed from the stored
+couplings as $H(\mathbf{s}) = -\sum_{(i,j)\in E} J_{ij} s_i s_j$. In the limit
+of large $N$, this ensemble has a spin-glass transition at the temperature
+$T_c \approx 0.748$ that solves $(c-1)\,\mathbb{E}_J\!\left[\tanh^2(J/T_c)\right] = 1$
+[@mezard2009]. No reference ground-state energies are provided.
 
 ### Why random regular graphs are useful
 
@@ -395,7 +403,7 @@ are part of what the benchmark should make explicit.
 | SK | Complete graph | Pairwise Ising | Dense mean-field spin glass with strong theoretical control | Available |
 | EA 2D | Two-dimensional lattice | Pairwise Ising | Local spin glass with exact ground truth in selected zero-field planar cases | Work in progress |
 | EA 3D | Three-dimensional lattice | Pairwise Ising | Hard finite-dimensional local spin-glass benchmark | Available |
-| RRG spin glass | Sparse random regular graph | Pairwise Ising | Finite-connectivity mean-field benchmark with tunable degree | Work in progress |
+| RRG spin glass | Sparse random regular graph | Pairwise Ising | Finite-connectivity mean-field benchmark with tunable degree | Available |
 | 3-XORSAT | Random or planted hypergraph | Three-body parity constraints | Constraint-satisfaction benchmark with known/planted solutions and entropic hardness | Work in progress |
 
 The benchmark is therefore not based on a single notion of hardness. SK tests

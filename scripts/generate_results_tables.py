@@ -67,7 +67,7 @@ FAMILY_LABELS = {
 
 # Families shown in the "All" section's per-algorithm tabs. Keep in sync with
 # which "Best" sections are un-hidden (.content-hidden) in docs/results.qmd.
-VISIBLE_FAMILIES = ("sk", "ea3d")
+VISIBLE_FAMILIES = ("sk", "ea3d", "rrg")
 
 # Algorithm tabs shown in the "All" section, even before every algorithm has
 # uploaded results. Extra algorithm names found in summary.csv are appended.

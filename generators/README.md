@@ -10,11 +10,13 @@ conda env create -f environments/generators.yml
 conda activate sgbench-generators
 ```
 
-Only the SK instances in [`instances/sk/`](../instances/sk/) were produced
-with these generators (see [`scripts/`](../scripts/) for the full set). The
-EA3D benchmark instances come from Del Bono et al. (PNAS 2026). The EA2D, RRG,
-and XORSAT generators work, but no benchmark instances have been published
-with them yet.
+The SK instances in [`instances/sk/`](../instances/sk/) and the RRG
+instances in [`instances/rrg/`](../instances/rrg/) were produced with these
+generators (see [`scripts/`](../scripts/) for the full SK set and the
+[main README](../README.md#generating-instances) for the full RRG set). The
+EA3D benchmark instances come from Del Bono et al. (PNAS 2026). The EA2D and
+XORSAT generators work, but no benchmark instances have been published with
+them yet.
 
 ## Command line
 
@@ -45,6 +47,9 @@ uses them.
 - **EA**: periodic square (`--dim 2`) or cubic (`--dim 3`) lattice with
   $N = L^{d}$, unit-variance couplings.
 - **RRG**: random regular graph of the given degree, unit-variance couplings.
+  For degree 3 (the benchmark set) the graph is uniform over simple regular
+  graphs: configuration-model pairings with self-loops or repeated edges are
+  rejected.
 - **XORSAT**: `N` is the number $K$ of physical variables; each 3-spin clause
   is quadratized with an auxiliary spin, so the file has $2K$ Ising spins.
   $K$ must satisfy $K \equiv 1$ or $3 \pmod 6$.
