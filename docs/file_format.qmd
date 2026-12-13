@@ -25,7 +25,7 @@ An instance file is a plain text file with the following structure:
 
 Couplings are stored exactly as they enter the energy $H(\mathbf{s}) = -\sum_{i<j} J_{ij} s_i s_j - \sum_i h_i s_i$; in particular, the $1/\sqrt{N}$ normalization of the SK model is already included. Instances produced by the repository generators (SK and RRG) are written with at most five decimal places; the EA3D instances, taken from Del Bono et al. (PNAS 2026) [@delbono2026], use six decimal places.
 
-Benchmark files are grouped as `instances/<model>/N<size>/<model>_couplings_N<size>_J<meanJ>_seed<seed>.txt`, for example `instances/ea3d/N1000/ea3d_couplings_N1000_J0_seed110046.txt`. The repository contains a small sample of instances for each size; the complete SK and EA3D collections can be downloaded from the [Hugging Face dataset](https://huggingface.co/datasets/Laplaxe/spin-glass-benchmarks) as described in the [README](https://github.com/ocadni/spin-glass-benchmarks#downloading-instances), and the complete RRG collection is regenerated with the [repository generator](https://github.com/ocadni/spin-glass-benchmarks#generating-instances).
+Benchmark files are grouped as `instances/<model>/N<size>/<model>_couplings_N<size>_J<meanJ>_seed<seed>.txt`, for example `instances/ea3d/N1000/ea3d_couplings_N1000_J0_seed110046.txt`. The repository contains a small sample of instances for each size; the complete collections can be downloaded from the [Hugging Face dataset](https://huggingface.co/datasets/Laplaxe/spin-glass-benchmarks) as described in the [README](https://github.com/ocadni/spin-glass-benchmarks#downloading-instances).
 
 ## Example
 

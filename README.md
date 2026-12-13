@@ -11,7 +11,7 @@
 
 - **1,200 SK benchmark instances** (12 sizes × 100 seeds each), full sets on [Hugging Face](https://huggingface.co/datasets/Laplaxe/spin-glass-benchmarks), a 5-per-size sample committed to the repo → [Details](#available-instances)
 - **210 EA3D (3D Edwards-Anderson) benchmark instances** (N=1000 and N=2744), taken from [Del Bono, Ricci-Tersenghi & Zamponi, PNAS 2026](https://doi.org/10.1073/pnas.2534768123), full sets on [Hugging Face](https://huggingface.co/datasets/Laplaxe/spin-glass-benchmarks), a 5-per-size sample committed to the repo → [Details](#available-instances)
-- **600 RRG benchmark instances** (spin glasses on random 3-regular graphs, 6 sizes N=32–1024 × 100 seeds each), a 5-per-size sample committed to the repo, the full set regenerated bit for bit with the generators → [Details](#available-instances)
+- **600 RRG benchmark instances** (spin glasses on random 3-regular graphs, 6 sizes N=32–1024 × 100 seeds each), full set on [Hugging Face](https://huggingface.co/datasets/Laplaxe/spin-glass-benchmarks), a 5-per-size sample committed to the repo → [Details](#available-instances)
 - **Group submissions**: solver code + benchmark results per group → [Guide](experiments/QUICKSTART.md)
 - **Work in progress**: 2D Edwards-Anderson and XORSAT. Their definitions are on the [Problems page](https://ocadni.github.io/spin-glass-benchmarks/problem_definition.html) and generators are in [`generators/`](generators/), but no instances or results have been published for them yet.
 
@@ -62,9 +62,10 @@ exact ground states.
 Each graph is drawn uniformly among the simple 3-regular graphs on N
 vertices, with Gaussian couplings of zero mean and unit variance on its 3N/2
 edges and no external field. Only 5 per size (30 files) are committed to the
-repo. The instances were produced with the generators in
-[`generators/`](generators/), and the full set is regenerated bit for bit
-with the command in [Generating Instances](#generating-instances).
+repo; the full set is on the same Hugging Face dataset. The instances were
+produced with the generators in [`generators/`](generators/), so the full
+set can also be regenerated bit for bit (see
+[Generating Instances](#generating-instances)).
 
 ### Instance File Format
 
@@ -83,18 +84,19 @@ for the mathematical definitions of the benchmark problem families.
 ### Downloading Instances
 
 The 5-per-size sample committed to the repo is enough to try things out, but
-for the full SK or EA3D sets (or any subset), use
+for the full SK, EA3D, or RRG sets (or any subset), use
 [`instances/download_instances.py`](instances/download_instances.py):
 
 ```bash
 pip install huggingface_hub
 
-# Everything available (SK + EA3D)
+# Everything available (SK + EA3D + RRG)
 python instances/download_instances.py --type all
 
 # One family
 python instances/download_instances.py --type sk
 python instances/download_instances.py --type ea3d
+python instances/download_instances.py --type rrg
 
 # One size (all seeds)
 python instances/download_instances.py --type sk --N 1000
@@ -109,9 +111,7 @@ python instances/download_instances.py --info
 
 Downloaded files land directly under `instances/<family>/N<N>/`, alongside
 the committed sample. `--type ea2d` is recognized by the CLI but has no
-instances yet, on the Hub or otherwise. The full RRG set is not downloaded
-but regenerated locally, as described in
-[Generating Instances](#generating-instances).
+instances yet, on the Hub or otherwise.
 
 Maintainers adding new instance files should also upload the full set to the
 Hugging Face dataset (write access required), keeping the same
@@ -225,7 +225,7 @@ quarto render docs --to html
 ## Generating Instances
 
 The benchmark instances are **pre-generated**: a 5-per-size sample is
-committed to the repository and the full SK and EA3D sets are on Hugging Face.
+committed to the repository and the full sets are on Hugging Face.
 The SK and RRG instances were produced with the generators in
 [`generators/`](generators/) and can be regenerated deterministically; the
 EA3D instances are taken from Del Bono et al. (PNAS 2026) and are not

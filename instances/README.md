@@ -18,7 +18,7 @@ instances/
 |--------|-------|----------------------|--------|
 | `sk` | N = 50 … 2000 (12 sizes) | 100 per size | Generated with [`generators/`](../generators/); reproducible bit for bit |
 | `ea3d` | N = 1000, 2744 | 200 and 10 | Del Bono, Ricci-Tersenghi & Zamponi, PNAS 2026 |
-| `rrg` | N = 32 … 1024 (6 sizes) | 100 per size | Random 3-regular graphs, generated with [`generators/`](../generators/); reproducible bit for bit (the full set is regenerated, see below) |
+| `rrg` | N = 32 … 1024 (6 sizes) | 100 per size | Random 3-regular graphs, generated with [`generators/`](../generators/); reproducible bit for bit |
 
 ## Downloading the full sets
 
@@ -27,14 +27,15 @@ pip install huggingface_hub
 python instances/download_instances.py --info                   # list what is available
 python instances/download_instances.py --type sk                # one family
 python instances/download_instances.py --type ea3d --N 2744     # one size
+python instances/download_instances.py --type rrg --N 1024      # one RRG size
 python instances/download_instances.py --type all               # everything
 ```
 
 Files are saved under `instances/<family>/N<N>/`, next to the committed
 sample, and are ignored by git.
 
-The full RRG set is not on Hugging Face; it is regenerated with the
-generator (seed of instance `i` = 0 … 99 at size `N`: `4030000000 + 100 N + i`):
+The RRG set can also be regenerated bit for bit with the generator (seed of
+instance `i` = 0 … 99 at size `N`: `4030000000 + 100 N + i`):
 
 ```bash
 for N in 32 64 128 256 512 1024; do

@@ -13,8 +13,8 @@ from huggingface_hub import HfApi, snapshot_download
 
 REPO_ID = "Laplaxe/spin-glass-benchmarks"
 
-ALL_TYPES = {"sk", "ea2d", "ea3d"}
-IMPLEMENTED_TYPES = {"sk", "ea3d"}
+ALL_TYPES = {"sk", "ea2d", "ea3d", "rrg"}
+IMPLEMENTED_TYPES = {"sk", "ea3d", "rrg"}
 
 INSTANCES_DIR = Path(__file__).resolve().parent
 
@@ -41,7 +41,7 @@ def parse_args() -> argparse.Namespace:
     args = parser.parse_args()
 
     if args.type is None and not args.info:
-        parser.error("nothing to do: specify --type (sk/ea2d/ea3d/all) or --info")
+        parser.error("nothing to do: specify --type (sk/ea2d/ea3d/rrg/all) or --info")
     if args.type == "all" and (args.N is not None or args.seed is not None):
         parser.error("--N/--seed cannot be combined with --type all")
     if args.seed is not None and args.N is None:
