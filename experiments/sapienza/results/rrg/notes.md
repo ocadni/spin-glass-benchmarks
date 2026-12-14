@@ -8,16 +8,33 @@ $T_c \approx 0.748$.
 **Success probability and TTS**
 
 There are no proven ground states for the RRG instances, so every row
-(Population Annealing and Global Annealing) measures success against the
-same reference: the lowest energy per spin found for that instance by any of
-our runs. This includes runs not listed here, such as timing pilots and a
-second Global Annealing run at $N = 1024$; none of them went below the
-energies found by the listed runs. A run succeeds if its energy is within
-$1.5 \times 10^{-6}$ per spin of the reference. Up to $N = 512$ both
-algorithms reach the reference on every instance. At $N = 1024$ both reach it
-on 98 of the 100 instances, and each algorithm misses it on one instance; the
-row of the algorithm that misses it has success probability 0 and an infinite
-TTS.
+(Greedy, Random, Reluctant, Population Annealing and Global Annealing)
+measures success against the same reference: the lowest energy per spin
+found for that instance by any of our runs. This includes runs not listed
+here, such as timing pilots and a second Global Annealing run at
+$N = 1024$; none of them went below the energies found by the listed runs.
+A run succeeds if its energy is within $1.5 \times 10^{-6}$ per spin of the
+reference. Up to $N = 512$ Population Annealing and Global Annealing reach
+the reference on every instance. At $N = 1024$ both reach it on 98 of the
+100 instances, and each of the two misses it on one instance; the row of the
+algorithm that misses it has success probability 0 and an infinite TTS.
+
+The zero-temperature descents reach the reference only at the two smallest
+sizes: at $N = 32$ Greedy and Random on all 100 instances and Reluctant on
+87, at $N = 64$ Greedy on 78, Random on 31 and Reluctant on 10. No descent
+reaches it at $N \ge 128$. Rows whose best energy is above the reference have
+success probability 0 and an infinite TTS. Success probabilities are
+rounded to 3 decimals, so a descent that reaches the reference in fewer than
+1 run in 2000 shows a success probability of 0 with a finite TTS.
+
+**Zero-temperature descents**
+
+Greedy, Random and Reluctant run on one core of an Intel Xeon Gold 6248
+(`greedy.c`, see `code/greedy_solvers/`). Each instance is run 10,000 times
+per descent, each run being a single descent from an independent, uniformly
+random configuration. The time of a run is the time of that descent, and the
+success probability is the fraction of the 10,000 runs that reach the
+reference.
 
 **Population Annealing and Global Annealing**
 
@@ -46,7 +63,8 @@ parallel.
 
 **Number of temperatures**
 
-Each algorithm was run at several numbers of temperatures on all 100
+Population Annealing and Global Annealing were each run at several numbers of
+temperatures on all 100
 instances, and each row reports, for that instance, the number of
 temperatures with the lowest TTS (tuned per instance, as in the Parameters
 column). An instance that an algorithm never solves reports the number of
